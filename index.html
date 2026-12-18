@@ -4,7 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<link rel="icon" href="data:," />
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="assets/favicon-180.png" />
 <title>賽喵喵之蒼輝戰記 — HD-2D 戰棋遊戲</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -154,7 +156,9 @@
   }
   .cmd-menu.cmdbar .cmd-hints{ display:none; }
   .cmd-menu.cmdbar-move .cmd-item small{ display:none; }
-  .cmd-menu.hidden,.detail-card.hidden{ display:none; }
+  /* 手機版 #cmdMenu 用 ID 選擇器設 display:grid／flex，特異性高過 .cmd-menu.hidden，
+     戰鬥結束加上 hidden 也蓋不掉，選單會留在結算畫面上——hidden 必須用 !important 壓回去 */
+  #cmdMenu.hidden,.cmd-menu.hidden,.detail-card.hidden{ display:none !important; }
   .cmd-menu .cmd-title{
     font-family:"Noto Serif TC",serif; font-weight:900; font-size:.86rem; letter-spacing:.14em;
     color:var(--gold2); padding:2px 8px 6px; border-bottom:1px solid rgba(240,217,164,.3); margin-bottom:5px;
@@ -467,13 +471,28 @@
   .formation-card .fc-slot{ display:inline-block; margin-top:5px; padding:1px 10px; border-radius:999px;
     background:rgba(109,179,255,.18); color:var(--blue); border:1px solid rgba(109,179,255,.5);
     font-size:.74rem; font-weight:900; }
+  .formation-card.fixed{ border-color:rgba(232,197,120,.75); background:rgba(232,197,120,.10); }
+  .formation-card.fixed .fc-slot{ background:rgba(232,197,120,.22); color:var(--gold2); border-color:var(--gold); }
+  .formation-card.bench{ border-style:dashed; background:rgba(255,255,255,.025); }
+  .formation-card.bench canvas{ filter:saturate(.45) brightness(.82); }
+  .formation-card.bench .fc-name,.formation-card.bench .fc-sub{ color:var(--muted); }
+  .formation-card.bench .fc-slot{ background:rgba(255,255,255,.07); color:var(--muted); border-color:rgba(255,255,255,.28); }
+  .deploy-rule{ margin-top:14px; padding:12px 16px; border:1px solid rgba(232,197,120,.55); border-radius:14px;
+    background:rgba(232,197,120,.08); text-align:left; line-height:1.75; font-size:.95rem; }
+  .deploy-rule b{ color:var(--gold2); }
+  .deploy-rule .deploy-hint{ color:var(--muted); font-size:.86rem; }
+  .formation-card.fallen{ border-style:dashed; border-color:rgba(224,82,82,.55); background:rgba(224,82,82,.06); }
+  .formation-card.fallen canvas{ filter:grayscale(1) brightness(.62); }
+  .formation-card.fallen .fc-name{ color:var(--muted); text-decoration:line-through; }
+  .formation-card.fallen .fc-sub{ color:var(--muted); }
+  .formation-card.fallen .fc-slot{ background:rgba(224,82,82,.16); color:#ffb0b0; border-color:rgba(224,82,82,.6); }
   /* 高度跟著畫布比例走（height:auto），不固定 px 拉伸；實際像素由 drawMiniCanvases 依顯示尺寸×DPR 渲染，不被 CSS 放大糊掉 */
   .result-party{ width:min(560px,100%); height:auto; display:block; margin:6px auto 2px; }
   /* 我的概念：預設隱藏，標題畫面連按 C 三下才出現按鈕（作者專用，玩家看不到） */
   .concept-wrap{ margin-top:16px; }
   .concept-btn{ min-height:38px; padding:6px 20px; border-radius:999px; font-size:.9rem;
     background:rgba(255,255,255,.05); color:var(--gold2); border:1px solid var(--line); letter-spacing:.14em; }
-  .concept-btn.hidden,.concept-panel.hidden{ display:none; }
+  .concept-btn.hidden,.concept-panel.hidden,.chapter-btn.hidden{ display:none; }
   .concept-panel{ position:relative; margin:12px auto 0; max-width:640px; text-align:left;
     background:rgba(20,16,10,.55); border:1px solid var(--line); border-radius:14px; padding:16px 18px 14px; }
   .concept-panel h3{ margin:0; text-align:center; font-family:"Noto Serif TC",serif; font-weight:900;
@@ -830,6 +849,10 @@
   <div class="sheet">
     <h2>玩法說明</h2>
     <div class="help-sec">
+      <h4>出擊編制</h4>
+      <p>每章出擊人數固定，<b>第一、二章 7 人，第三章 8 人</b>，不能多也不能少。主角<b>亞連</b>與該章的新角色（第一章賽門、第二章尼特、第三章雷洛）<b>固定出征</b>，編隊畫面會鎖定、不能換下；剩下的位置（第一、二章還可選 5 人、第三章還可選 6 人）由你從其他隊友裡自由選。編隊時點一名出征隊員、再點待命隊員即可換人，點兩名出征隊員則交換部署位置。待命的隊員不會上場，也不會獲得經驗。</p>
+    </div>
+    <div class="help-sec">
       <h4>回合流程</h4>
       <p>依<b>速度</b>決定全員行動順序（底部頭像列由左至右）。輪到我方單位時，畫面邊緣會出現<b>指令選單</b>：移動／攻擊／技能／道具／待機／結束回合。選移動後選單會縮到畫面頂部，直接點<b>藍色格子</b>，再確認攻擊／技能／待機；攻擊範圍是<b>紫色格子</b>，選目標時會出現<b>拋物線指引</b>連到鎖定的目標（攻擊紅、技能金、治療綠），克制時跳出 <b>Weak!</b>。滑鼠、觸控都能點；鍵盤 <b>↑↓</b> 選擇、<b>Enter（A）</b>確認、<b>Y</b> 看單位詳細、<b>Esc（B）</b>返回。道具每章傷藥×3、魔力藥×2，使用後結束回合。<b>手機操作</b>：指令在畫面下方（橫向時在右側），棋盤會自動聚焦行動單位；可<b>拖曳</b>平移棋盤、<b>雙指</b>縮放，或用棋盤左側的 ＋／－／⌂ 按鈕調整視角。</p>
     </div>
@@ -841,7 +864,7 @@
         <li><b>法師</b>的法術以魔攻對魔防計算，專破重甲；<b>僧侶</b>負責治療。</li>
         <li>第三章加入的獸族<b>重劍士雷洛</b>：<b>重劍剋斧、槍剋重劍</b>，攻防俱佳但速度較慢，技能「裂地斬」140% 重斬。</li>
         <li>第一章救出妹妹傑米後加入的<b>弩手賽門</b>：射程 2–3 格（無法攻擊相鄰敵人），<b>重弩破甲剋槍兵與重劍士</b>，站上高地或城垛射程 +1，技能「貫穿弩箭」射程 2–4、無視一半防禦。</li>
-        <li>第二章加入的僱傭兵<b>盜賊尼特</b>：速度最快、移動 5 格、暴擊高，<b>近身突襲剋弓箭手與弩手</b>，但被劍士克制；技能「影襲」雙匕連擊兩次。</li>
+        <li>第二章加入的僱傭兵<b>盜賊尼特</b>：速度最快、移動 5 格、暴擊高，<b>近身突襲剋弓箭手與弩手</b>，但被劍士克制；技能「影襲」雙匕連擊兩次。第二章的敵方也有<b>盜賊</b>（深紫兜帽、彎刀），速度快、專挑弓手與弩手下手，用劍士迎擊最有效。</li>
       </ul>
     </div>
     <div class="help-sec">
@@ -866,8 +889,16 @@
       <p>每名單位持有 <b>TP</b>（上限 5），自己回合開始時 +1。技能消耗 TP 施放：劍士連環斬、槍兵貫穿突刺、斧戰士旋風斬、弓箭手狙擊、法師火球術、僧侶群體治癒、重劍士裂地斬、弩手貫穿弩箭、盜賊影襲。攻擊、擊殺與治療可獲得經驗並升級，能力會保留到下一章。</p>
     </div>
     <div class="help-sec">
+      <h4>敵方行動</h4>
+      <p>每一章的敵人打法都不同。<b>第一章</b>帝國軍正面進攻，直撲最近的我方單位，不太講究站位；<b>第二章</b>遺跡伏兵會用戰術——盜賊繞到側面或背後突襲弓手與弩手、法師和弓兵拉開距離、僧侶優先補血；<b>第三章</b>近衛軍互相配合，會集火殘血的隊員、包圍落單者，僧侶與近衛還會保護黑鐵將軍沃爾夫。</p>
+    </div>
+    <div class="help-sec">
+      <h4>二周目</h4>
+      <p>三章全部通關後開啟<b>二周目</b>：通關畫面與標題都會出現二周目入口。進二周目後敵人<b>等級 +4、血量約 +35%、攻擊 +4、防禦與魔防 +2、速度 +1</b>，AI 也更聰明——第一章敵人改用戰術，第二、三章會集火、包圍、優先打弱的、保護頭目。再通關可進三周目，敵人繼續變強。</p>
+    </div>
+    <div class="help-sec">
       <h4>勝負</h4>
-      <p>擊敗所有敵軍獲勝；第三章只要擊敗<b>黑鐵將軍沃爾夫</b>即可。<b>第一章我方不能有任何人倒下</b>，任何一人倒下就直接敗北，就算其他隊友還活著也一樣。我方全滅同樣敗北，可重試本章。</p>
+      <p>擊敗所有敵軍獲勝；第三章只要擊敗<b>黑鐵將軍沃爾夫</b>即可。每章的倒下規則不同：<b>第一章我方不能有任何人倒下</b>，任何一人倒下就直接敗北；<b>第二章最多只能倒下 1 人</b>，倒下 2 人就失敗，而且倒下的那個人<b>下一章無法出征</b>（編隊畫面會鎖住），第三章的 8 人要從剩下的人裡選；<b>第三章亞連不能倒下</b>，主角亞連一倒下就直接失敗，就算其他隊友還活著也一樣，我方全滅同樣敗北，可重試本章。</p>
     </div>
     <div class="close-row"><button type="button" class="primary big-btn" id="btnCloseHelp">知道了</button></div>
   </div>
@@ -958,12 +989,57 @@ var PARTY = [
   { id:"p-nate",   name:"尼特",   cls:"thief"    },   // 第二章加入的僱傭兵盜賊
   { id:"p-leilo",  name:"雷洛",   cls:"greatsword" }  // 第三章加入的獸族豹人重劍士
 ];
-/* 每章出擊名單：第一章賽門加入成七人隊，第二章尼特加入成八人隊，
-   第三章雷洛加入成九人隊（各章 partyIds） */
+/* 每章可選隊員（partyIds）：第一章賽門加入共七人，第二章尼特加入
+   共八人，第三章雷洛加入共九人。出擊編制另外固定人數（chang 定）：
+   第一、二章固定部署 7 支，第三章固定部署 8 支，不能多也不能少；
+   主角亞連與該章新角色（賽門／尼特／雷洛）固定出征、不能換下，
+   剩下的自由位置（第一、二章 5 人、第三章 6 人）由玩家自由選，
+   沒選上的隊員待命不上場。G.formation 是出擊名單（依部署位置排序），
+   長度恆等於該章 deployCount。 */
 function stageRoster(idx){
   var st = STAGES[idx];
   if (st && st.partyIds) return st.partyIds.slice();
   return PARTY.slice(0, 7).map(function(p){ return p.id; });
+}
+function stageDeployCount(idx){ return (STAGES[idx] && STAGES[idx].deployCount) || 7; }
+function stageFixedIds(idx){ return (STAGES[idx] && STAGES[idx].fixedIds) || ["p-sword"]; }
+/* 上一章倒下的人（第二章最多倒 1 人、過關後記下）：下一章真的無法
+   出征，編隊畫面鎖住顯示「無法出征」，名額從剩下的人裡選。只在
+   勝利時記下，敗北重試不算；回標題或直接選章節重開就清空。 */
+function fallenIds(){ return G.fallenIds || []; }
+function isFallen(id){ return fallenIds().indexOf(id) >= 0; }
+function stageAliveFixedIds(idx){
+  return stageFixedIds(idx).filter(function(id){ return !isFallen(id); });
+}
+function stageFreeCount(idx){ return stageDeployCount(idx) - stageAliveFixedIds(idx).length; }
+function defaultFormation(idx){
+  var fixed = stageAliveFixedIds(idx);
+  var free = stageRoster(idx).filter(function(id){
+      return fixed.indexOf(id) < 0 && !isFallen(id);
+    }).slice(0, stageFreeCount(idx));
+  return (fixed.length ? [fixed[0]] : []).concat(free, fixed.slice(1));
+}
+function validFormation(idx, f){
+  if (!f || f.length !== stageDeployCount(idx)) return false;
+  var pool = stageRoster(idx), seen = {};
+  for (var i = 0; i < f.length; i++){
+    if (pool.indexOf(f[i]) < 0 || seen[f[i]] || isFallen(f[i])) return false;
+    seen[f[i]] = 1;
+  }
+  return stageAliveFixedIds(idx).every(function(id){ return !!seen[id]; });
+}
+function deploySlots(idx){
+  return defaultFormation(idx).map(function(id){ return STAGES[idx].partyPos[id]; });
+}
+function isFixedMember(id){ return stageFixedIds(G.stageIdx).indexOf(id) >= 0; }
+/* 二周目：三章通關後開啟。敵人等級／血量／攻擊／防禦提高，AI 升一級
+   （正面進攻→戰術、戰術→互相配合集火包圍護頭目）；再通關可疊到
+   三周目、四周目，敵人一輪比一輪強。 */
+function ngLabel(n){ return ["一周目","二周目","三周目","四周目","五周目"][n] || (n+1)+"周目"; }
+function effectiveAiStyle(idx){
+  var base = (STAGES[idx] && STAGES[idx].aiStyle) || "direct";
+  if (!G.ngPlus) return base;
+  return base === "direct" ? "tactical" : "coordinated";
 }
 function partyEntry(id){ return PARTY.filter(function(p){ return p.id === id; })[0]; }
 
@@ -971,9 +1047,11 @@ var STAGES = [
   {
     name:"第一章・河畔遭遇戰", short:"河畔平原",
     objective:"擊敗所有敵軍，我方不能有任何人倒下",
-    noCasualty:true,   // 失敗條件：我方任何一人倒下即敗北，就算其他隊友還活著
+    maxCasualties:0,   // 失敗條件：我方任何一人倒下即敗北，就算其他隊友還活著
     land:"河畔平原・橋頭、淺灘與蘆葦叢",
     partyIds:["p-sword","p-lance","p-axe","p-archer","p-mage","p-cleric","p-simon"],
+    deployCount:7, fixedIds:["p-sword","p-simon"], aiStyle:"direct",
+    aiDesc:"帝國軍正面進攻——直撲最近的我方單位，不太講究站位與掩護。",   // 固定 7 人：亞連＋本章新角色賽門固定出征，還可選 5 人
     weatherPool:[["sunny",3],["rain",3],["fog",2],["leaves",2]],
     intro:"帝國軍渡河而來，還在橋頭欺負弩手賽門的妹妹傑米。救出傑米、守住橋頭，擊退他們！南北淺灘也能涉水繞行，蘆葦叢是弓手的埋伏點。",
     dialogue:[
@@ -1018,11 +1096,14 @@ var STAGES = [
   },
   {
     name:"第二章・森林遺跡", short:"森林遺跡",
-    objective:"擊敗所有敵軍",
+    objective:"擊敗所有敵軍，最多只能倒下 1 人（倒下者下一章無法出征）",
+    maxCasualties:1,   // 最多死 1 人（任何人，含亞連），死 2 人失敗；倒下者第三章鎖定無法出征
     land:"森林遺跡・石柱、碎石掩體與藤蔓地",
     partyIds:["p-sword","p-lance","p-axe","p-archer","p-mage","p-cleric","p-simon","p-nate"],
+    deployCount:7, fixedIds:["p-sword","p-nate"], aiStyle:"tactical",
+    aiDesc:"遺跡伏兵會用戰術——盜賊繞側突襲射手、法師拉開距離、僧侶優先補血。",   // 固定 7 人：亞連＋本章新角色尼特固定出征，還可選 5 人（八人選七，一人待命）
     weatherPool:[["fog",3],["leaves",3],["rain",2],["sunny",2]],
-    intro:"遺跡深處有伏兵，僱傭兵盜賊尼特在此加入隊伍。石柱擋路、碎石是掩體，善用森林與高地逐一擊破！",
+    intro:"遺跡深處有伏兵，帝國的盜賊也混在其中；僱傭兵盜賊尼特在此加入隊伍。石柱擋路、碎石是掩體，善用森林與高地逐一擊破！",
     dialogue:[
       { who:"p-mage", text:"石板路上有新腳印……遺跡裡埋伏著帝國軍。躲到碎石與石柱後面，別走藤蔓地。" },
       { who:"p-nate", text:"先別動手。我是僱傭兵尼特，帝國欠我三個月佣金——這筆帳，我打算跟你們一起討。雙匕借你們用。" },
@@ -1058,15 +1139,18 @@ var STAGES = [
       { name:"遺跡弓兵", cls:"archer", x:9, y:0 },
       { name:"遺跡法師", cls:"mage",   x:9, y:2 },
       { name:"遺跡僧侶", cls:"cleric", x:8, y:0 },
-      { name:"遺跡傭兵", cls:"sword",  x:7, y:3 }
+      { name:"遺跡盜賊", cls:"thief",  x:7, y:3 }   // 第二章新敵人：深紫兜帽敵方盜賊，速度快、突襲射手
     ],
     enemyScale:{ hp:1.0, atk:0, def:0 }
   },
   {
     name:"第三章・王城高地", short:"王城高地",
-    objective:"擊敗黑鐵將軍沃爾夫",
+    objective:"擊敗黑鐵將軍沃爾夫，亞連不能倒下",
+    heroMustSurvive:true,   // 失敗條件：主角亞連倒下直接敗北，就算其他隊友還活著
     land:"王城高地・石階、城垛與王座紅毯",
     partyIds:["p-sword","p-lance","p-axe","p-archer","p-mage","p-cleric","p-simon","p-nate","p-leilo"],
+    deployCount:8, fixedIds:["p-sword","p-leilo"], aiStyle:"coordinated",
+    aiDesc:"近衛軍互相配合——集火殘血、包圍落單者、僧侶與近衛保護沃爾夫。",   // 固定 8 人：亞連＋本章新角色雷洛固定出征，還可選 6 人（九人選八，一人待命）
     weatherPool:[["snow",3],["sunny",2],["fog",2],["rain",2],["leaves",1]],
     intro:"沃爾夫將軍坐鎮高地，獸族重劍士雷洛在此加入隊伍。攻上石階、奪下城垛，結束這場戰爭！",
     dialogue:[
@@ -1216,7 +1300,8 @@ var G = {
   items:{ potion:3, ether:2 },
   pendingAction:null, pendingTarget:null, inspect:null,
   hover:null, shake:0, time:0,
-  partyState:{}, stageSnapshot:null,
+  partyState:{}, stageSnapshot:null, fallenIds:[],   // 上一章倒下、下一章無法出征的人
+  ngPlus:0, ngPlusUnlocked:false,   // 二周目：通關後開啟，敵人更強更聰明（0=一周目）
   weather:"sunny", fogDensity:"clear",   // 天氣與霧的濃淡（thick 濃霧／thin 薄霧／clear 霧散）
   stats:{ kills:0, rounds:0 }
 };
@@ -2409,15 +2494,17 @@ var SPRITE_ANCHOR = {
   "unit-crossbow-e": [0.390, 0.990], "unit-crossbow-n": [0.569, 0.990],
   "unit-crossbow-s": [0.453, 0.990], "unit-crossbow-w": [0.549, 0.990],
   "unit-thief-e": [0.433, 0.990], "unit-thief-n": [0.475, 0.990],
-  "unit-thief-s": [0.488, 0.990], "unit-thief-w": [0.552, 0.990]
+  "unit-thief-s": [0.488, 0.990], "unit-thief-w": [0.552, 0.990],
+  "enemy-thief-e": [0.480, 0.995], "enemy-thief-n": [0.410, 0.995],
+  "enemy-thief-s": [0.558, 0.995], "enemy-thief-w": [0.565, 0.995]
 };
 /* 身體高度已在切圖時統一（150px，沃夫 187.5px＝1.25 倍），不需再逐職業校正倍率；
    保留 SPRITE_SCALE 供日後微調，缺值即 1。 */
 var SPRITE_SCALE = {};
 var SPRITE_DIRS = ["e","s","w","n"];   // 對應 DIRS：0東 1南 2西 3北
-var ENEMY_SPRITES = { sword:1, archer:1, lance:1, mage:1, axe:1, cleric:1 };
+var ENEMY_SPRITES = { sword:1, archer:1, lance:1, mage:1, axe:1, cleric:1, thief:1 };
 var spriteImgs = {}, spriteVariants = {};
-var SPRITE_VER = "?v=29";   // 換圖時改版號，避開瀏覽器快取到舊圖／失敗回應（v29：全員實色化——法師寶藍袍、僧侶金邊提亮、敵法師／敵僧侶暗袍提亮、盜賊／重劍士灰調上色；非行動不再壓暗）
+var SPRITE_VER = "?v=30";   // 換圖時改版號，避開瀏覽器快取到舊圖／失敗回應（v29：全員實色化——法師寶藍袍、僧侶金邊提亮、敵法師／敵僧侶暗袍提亮、盜賊／重劍士灰調上色；非行動不再壓暗）
 // v17：去背時暗色身體（黑袍／暗鎧／披風）因接近背景色被整片吃成
 // 透明破洞，人物看起來透視——52 張角色圖的內部破洞已以周邊顏色
 // 修補為不透明，法線圖同位置一併修補；之後換圖勿再用顏色鍵去背。
@@ -2463,6 +2550,13 @@ var SPRITE_VER = "?v=29";   // 換圖時改版號，避開瀏覽器快取到舊�
 // 元件分四向、只移除背景色像素、重弩／箭袋／雙短匕完整）、
 // 身體等高 150px、四向法線圖重算、錨點依頭部＋腿部中心重算；
 // 站西洋棋底座、果凍跳躍與其他夥伴相同。
+// v30：第二章新敵人敵方盜賊（深紫兜帽、黑皮甲、彎刀、飛刀，chang 以
+// Gemini 生成、Pixel Snapper 16 色、法線對照與臉量測確認：臉高／身體高
+// 0.212 是兜帽蓋額頭的量測假象，無嘴線；64px 下與尼特一眼可分）。
+// 切圖同 v22 流程（連通元件分四向、邊界 flood-fill 去背保留暗色身體、
+// 身體等高 150px、四向法線圖重算、錨點依頭部＋腳底中心重算；東西向
+// 本來一右一左）。加入第二章敵方編制，取代遺跡傭兵劍士維持七對七；
+// 站西洋棋底座、果凍跳躍與其他敵人相同，技能影襲、劍剋盜照常生效。
 // v25：第三章新夥伴雷洛（獸族豹人重劍士，chang 以 Gemini 生成、
 // Pixel Snapper 16 色、法線對照與臉量測確認後加入；臉高／身體高
 // 0.321 是豹臉無頭髮蓋額頭的自然比例，無嘴線）。切圖同 v22 流程
@@ -2496,12 +2590,12 @@ function loadSpriteImg(key, src){
     });
   });
   Object.keys(ENEMY_SPRITES).concat(["boss"]).forEach(function(cls){
-    SPRITE_DIRS.forEach(function(d){   // 敵方六職業＋頭目四向法線貼圖
+    SPRITE_DIRS.forEach(function(d){   // 敵方七職業＋頭目四向法線貼圖
       loadSpriteImg("enemy-" + cls + "-" + d + "-normal", "assets/enemy-" + cls + "-" + d + "-normal.png" + SPRITE_VER);
     });
   });
 })();
-/* 法線貼圖打光（我方六職業＋敵方六職業與頭目）：讀法線圖逐像素算漫反射＋金屬高光，結果快取。
+/* 法線貼圖打光（我方九職業＋敵方七職業與頭目）：讀法線圖逐像素算漫反射＋金屬高光，結果快取。
    光向與場景後製一致：右上暖太陽光、左側弱冷補光；環境光夠高，
    臉不洗白、鎧甲與袍色不退色。法線圖還沒載好時先回原圖，載好自動換上。 */
 var litSpriteCache = {}, litSpriteFailed = {};
@@ -2582,7 +2676,7 @@ function spriteFor(u){
   if (u.team !== "player" && ENEMY_SPRITES[u.cls]) return { key:"enemy-" + u.cls + "-" + d, tint:null };
   var key = "unit-" + u.cls + "-" + d;
   var tint = null;
-  if (u.team !== "player")   // 無專屬敵方圖的職業才染色區分（目前六職業都有專屬圖）
+  if (u.team !== "player")   // 無專屬敵方圖的職業才染色區分（目前七職業都有專屬圖）
     tint = "brightness(.7) sepia(.65) hue-rotate(-40deg) saturate(1.8)";
   return { key:key, tint:tint };
 }
@@ -4204,7 +4298,8 @@ function drawMiniCanvases(t){
       });
     } else {
       var id = cv.getAttribute("data-anim-unit");
-      var u = G.units.filter(function(x){ return x.id===id; })[0];
+      var u = G.units.filter(function(x){ return x.id===id; })[0] ||
+        (G.poolUnits && G.poolUnits[id]);   // 編隊畫面待命隊員不在 G.units，用暫存單位畫小圖
       if (u && isHiddenEnemy(u)){
         g.font = "900 " + Math.round(dim.h*.52) + "px 'Noto Sans TC', sans-serif";
         g.textAlign = "center"; g.textBaseline = "middle";
@@ -4265,6 +4360,13 @@ function makeUnit(id, name, cls, team, x, y, opts){
     u.atk += sc.atk; u.mag += sc.atk; u.def += sc.def;
     u.level = G.stageIdx + 1;
     if (u.boss){ u.maxhp = 62; u.atk = 23; u.def = 10; u.res = 7; u.spd = 6; u.level = 6; }
+    if (G.ngPlus){   // 二周目敵人變強：等級、血量、攻擊、防禦、速度、命中都提高
+      var ng = G.ngPlus;
+      u.level += 4*ng;
+      u.maxhp = Math.round(u.maxhp * (1 + .35*ng));
+      u.atk += 4*ng; u.mag += 4*ng; u.def += 2*ng; u.res += 2*ng;
+      u.spd += ng; u.hit = Math.min(100, u.hit + 5*ng);
+    }
   }
   u.hp = u.maxhp;
   return u;
@@ -4285,9 +4387,9 @@ function setupStage(idx, opts){
   G.theme = THEMES[G.stage.theme];
   G.battleToken = (G.battleToken || 0) + 1;
   var roster = stageRoster(idx);
-  var sameRoster = G.formation && G.formation.length === roster.length &&
-    roster.every(function(id){ return G.formation.indexOf(id) >= 0; });
-  if (!sameRoster) G.formation = roster.slice();
+  // 出擊編制：固定人數＋亞連與本章新角色固定出征；名單不合規則
+  // （換章、舊名單）就回到預設編制，合規則就保留玩家的選擇與站位。
+  if (!validFormation(idx, G.formation)) G.formation = defaultFormation(idx);
   // 新夥伴加入（如第二章尼特、第三章雷洛）：以隊伍平均等級（至少本章預設等級）建立狀態
   roster.forEach(function(id){
     if (G.partyState[id]) return;
@@ -4299,11 +4401,10 @@ function setupStage(idx, opts){
     rec.level = joinLv;
     G.partyState[id] = rec;
   });
-  var slots = roster.map(function(id){ return G.stage.partyPos[id]; });
+  var slots = deploySlots(idx);
   G.units = [];
-  roster.forEach(function(id){
+  G.formation.forEach(function(id, slotIdx){
     var p = partyEntry(id);
-    var slotIdx = G.formation.indexOf(id);
     var pos = slots[slotIdx];
     G.units.push(makeUnit(p.id, p.name, p.cls, "player", pos[0], pos[1]));
   });
@@ -4616,6 +4717,8 @@ async function applyDamage(att, def, calc, tok){
     def.alive = false;
     if (def.team==="enemy" && att.team==="player") G.stats.kills++;
     addLog("<b>"+esc(def.name)+"</b> 被擊倒了！", def.team==="enemy"?"gold":"bad");
+    if (def.team==="player" && G.stage && G.stage.maxCasualties === 1)
+      addLog("<b>"+esc(def.name)+"</b> 倒下了——這一章最多只能倒下 1 人，再倒下 1 人就失敗，而且"+esc(def.name)+"下一章無法出征。", "bad");
     sfx("death");
     spawnParticles(c.x, c.y-40, 30, def.team==="player"?"#9fd0ff":"#ffb0b0", 2.8, 42, 3.2, -0.03);
     await tween(520, function(p){ def.alpha = 1-p; def.oy = p*10; });
@@ -4745,27 +4848,82 @@ function expectedDamage(att, def, fromPos, opts){
   var hits = (opts && opts.hits) || 1;
   return { calc:c, exp:c.dmg*hits*c.hit/100, kill:c.dmg*hits >= def.hp && c.hit>=55 };
 }
+/* 每章敵人行動模式不同（chang 定），打起來感覺要不一樣：
+   第一章 direct 正面進攻——直撲最近的人、不顧掩護與反擊、少用技能；
+   第二章 tactical 戰術——盜賊繞側／背後突襲射手、法師弓兵拉開距離、
+   僧侶優先補血、善用地形掩體；
+   第三章 coordinated 互相配合——集火殘血、包圍落單者、近衛與僧侶
+   保護頭目沃爾夫、技能不省。 */
+var AI_PROFILES = {
+  direct:      { danger:.8,  height:.7,  terr:.5,  counter:.25, adv:2, wounded:3,  kill:26, conserve:12, heal:.9,  healLow:0,  groupHeal:1.0 },
+  tactical:    { danger:2.6, height:1.6, terr:1.7, counter:.55, adv:7, wounded:10, kill:34, conserve:4,  heal:1.6, healLow:20, groupHeal:1.5 },
+  coordinated: { danger:2.0, height:1.8, terr:1.3, counter:.4,  adv:6, wounded:18, kill:40, conserve:2,  heal:1.5, healLow:16, groupHeal:1.4 }
+};
 async function aiTurn(u, tok){
+  var style = effectiveAiStyle(G.stageIdx);
+  var P = Object.assign({}, AI_PROFILES[style] || AI_PROFILES.direct);
+  if (G.ngPlus){ P.wounded += 6; P.kill += 6; P.conserve = Math.max(0, P.conserve - 2); }
   var dests = Object.values(computeMoves(u));
   var foes = aliveUnits("player");
+  var allies = aliveUnits(u.team);
+  var boss = allies.filter(function(a){ return a.boss; })[0];
+  var focusFoe = foes.slice().sort(function(a,b){ return a.hp - b.hp; })[0];   // 集火目標：最殘血
+  var isRanged = u.cls==="archer" || u.cls==="crossbow" || u.cls==="mage";
+  function foeIsRanged(f){ return f.cls==="archer" || f.cls==="crossbow" || f.cls==="mage" || f.cls==="cleric"; }
+  function alliesNear(foe, r){
+    return allies.filter(function(a){ return a!==u && dist(a.x,a.y,foe.x,foe.y)<=r; }).length;
+  }
   var best = null;
   dests.forEach(function(dest){
-    var danger = 0;
+    var danger = 0, nearestFoeDist = 99;
     foes.forEach(function(f){
-      if (dist(dest.x,dest.y,f.x,f.y) <= f.move + 2) danger += 2.6;
+      var d = dist(dest.x,dest.y,f.x,f.y);
+      if (d < nearestFoeDist) nearestFoeDist = d;
+      if (d <= f.move + 2) danger += P.danger;
+      // 第二章盜賊怕劍士：站到劍士旁邊額外扣分，繞開正面
+      if (style==="tactical" && u.cls==="thief" && f.cls==="sword" && d<=2) danger += 5;
     });
-    var heightBonus = heightAt(dest.x,dest.y)*1.6;
+    var heightBonus = heightAt(dest.x,dest.y)*P.height;
     var td = terrainDefAt(dest.x,dest.y);
-    var terrBonus = (td.def||0)*1.4 + (td.evade||0)*.09 + (td.hit||0)*.12;
+    var terrBonus = ((td.def||0)*1.4 + (td.evade||0)*.09 + (td.hit||0)*.12) * P.terr;
     var baseScore = heightBonus + terrBonus - danger - dest.cost*.25;
+    // 法師／弓兵拉開距離（第二、三章）：貼身大扣分，站在射程邊緣加分
+    if (style!=="direct" && isRanged){
+      if (nearestFoeDist<=1) baseScore -= 14;
+      else if (u.cls==="mage" ? nearestFoeDist===2 : nearestFoeDist>=3) baseScore += 7;
+    }
+    if (style!=="direct" && classOf(u).healer && nearestFoeDist<=1) baseScore -= 10;
+    // 第三章保護頭目：近衛站位往沃爾夫靠攏；沃爾夫自己不落單
+    if (style==="coordinated" && boss){
+      if (!u.boss) baseScore -= dist(dest.x,dest.y,boss.x,boss.y)*1.6;
+      else if (!allies.some(function(a){ return a!==u && dist(dest.x,dest.y,a.x,a.y)<=3; })) baseScore -= 10;
+    }
     function consider(action, target, score){
       var total = baseScore + score;
       if (!best || total > best.score) best = { dest:dest, action:action, target:target, score:total };
     }
+    function targetBonus(foe, calc){
+      var b = 0;
+      if (style==="direct"){
+        b -= dist(u.x,u.y,foe.x,foe.y)*2.4;   // 直撲最近的人
+      } else if (style==="tactical"){
+        if (u.cls==="thief" && foeIsRanged(foe)) b += 15;              // 盜賊專挑射手／法系
+        if (u.cls==="thief" && calc)
+          b += calc.flank==="back" ? 16 : calc.flank==="side" ? 9 : 0; // 繞側／背後下手
+      } else if (style==="coordinated"){
+        if (foe===focusFoe) b += 16;                                   // 集火殘血
+        b += alliesNear(foe,2)*6;                                      // 包圍：隊友已在附近就一起上
+        if (dist(dest.x,dest.y,foe.x,foe.y)===1 && alliesNear(foe,1)>0) b += 8;
+        if (u.boss && foe.id==="p-sword") b += 8;                      // 沃爾夫盯著亞連
+      }
+      return b;
+    }
     if (classOf(u).healer){
       targetsFrom(u, dest, "heal").forEach(function(ally){
         var amt = Math.min(healAmount(u,1), ally.maxhp-ally.hp);
-        consider("heal", ally, amt*1.25 + (ally.hp/ally.maxhp<.4 ? 14 : 0));
+        var score = amt*P.heal + (ally.hp/ally.maxhp<.4 ? P.healLow : 0);
+        if (style==="coordinated" && ally.boss) score += 30;           // 優先保頭目
+        consider("heal", ally, score);
       });
       if (u.tp >= classOf(u).skill.cost){
         var injured = aliveUnits(u.team).filter(function(a){
@@ -4773,26 +4931,27 @@ async function aiTurn(u, tok){
         });
         if (injured.length >= 2){
           var totalHeal = injured.reduce(function(s,a){ return s+Math.min(healAmount(u,.75), a.maxhp-a.hp); },0);
-          consider("skill", null, totalHeal*1.2 - 4);
+          consider("skill", null, totalHeal*P.groupHeal - 4);
         }
       }
     } else {
       targetsFrom(u, dest, "attack").forEach(function(foe){
         var ed = expectedDamage(u, foe, dest, {});
         var counter = counterInfoAt(u, foe, dest);
-        var score = ed.exp + (ed.kill?34:0) + ed.calc.adv*4 + (1-foe.hp/foe.maxhp)*7
-          - (counter ? counter.dmg*counter.hit/100*.55 : 0);
+        var score = ed.exp + (ed.kill?P.kill:0) + ed.calc.adv*P.adv + (1-foe.hp/foe.maxhp)*P.wounded
+          - (counter ? counter.dmg*counter.hit/100*P.counter : 0)
+          + targetBonus(foe, ed.calc);
         consider("attack", foe, score);
       });
       if (u.tp >= classOf(u).skill.cost){
         var opts = skillOpts(u);
-        var conserve = u.tp >= 5 ? 0 : 7;
+        var conserve = u.tp >= 5 ? 0 : P.conserve;
         if (u.cls==="axe"){
           var adj = targetsFrom(u, dest, "skill");
           if (adj.length){
             var sum = adj.reduce(function(s,foe){
               var ed2 = expectedDamage(u, foe, dest, opts);
-              return s + ed2.exp + (ed2.kill?26:0);
+              return s + ed2.exp + (ed2.kill?26:0) + targetBonus(foe, ed2.calc);
             },0);
             consider("skill", null, sum - conserve);
           }
@@ -4806,19 +4965,34 @@ async function aiTurn(u, tok){
                   extra += expectedDamage(u, other, dest, {mult:.7}).exp;
               });
             }
-            consider("skill", foe, ed.exp + extra + (ed.kill?34:0) + ed.calc.adv*4 - conserve);
+            consider("skill", foe, ed.exp + extra + (ed.kill?P.kill:0) + ed.calc.adv*P.adv
+              + targetBonus(foe, ed.calc) - conserve);
           });
         }
       }
     }
   });
   if (!best || best.score < 4){
-    // 接近目標
+    // 接近目標：各章挑的目標不一樣
     var anchor = null;
     if (classOf(u).healer){
-      var injuredAllies = aliveUnits(u.team).filter(function(a){ return a!==u && a.hp<a.maxhp; })
+      var injuredAllies = allies.filter(function(a){ return a!==u && a.hp<a.maxhp; })
         .sort(function(a,b){ return a.hp/a.maxhp - b.hp/b.maxhp; });
-      anchor = injuredAllies[0] || aliveUnits(u.team).filter(function(a){ return a!==u; })[0] || foes[0];
+      if (style==="coordinated" && boss && boss.hp<boss.maxhp) anchor = boss;
+      else if (style==="direct")
+        anchor = allies.filter(function(a){ return a!==u; }).sort(function(a,b){
+          var da = Math.min.apply(null, foes.map(function(f){ return dist(a.x,a.y,f.x,f.y); }));
+          var db = Math.min.apply(null, foes.map(function(f){ return dist(b.x,b.y,f.x,f.y); }));
+          return da-db;
+        })[0] || foes[0];
+      else anchor = injuredAllies[0] || allies.filter(function(a){ return a!==u; })[0] || foes[0];
+    } else if (style==="tactical" && u.cls==="thief"){
+      var rangedFoes = foes.filter(foeIsRanged);
+      anchor = (rangedFoes.length ? rangedFoes : foes).slice().sort(function(a,b){
+        return dist(u.x,u.y,a.x,a.y) - dist(u.x,u.y,b.x,b.y);
+      })[0];
+    } else if (style==="coordinated"){
+      anchor = focusFoe;   // 全隊往最殘血的人靠攏集火
     } else {
       anchor = foes.slice().sort(function(a,b){
         return dist(u.x,u.y,a.x,a.y) - dist(u.x,u.y,b.x,b.y);
@@ -4829,10 +5003,20 @@ async function aiTurn(u, tok){
       var d = anchor ? dist(dest.x,dest.y,anchor.x,anchor.y) : 0;
       var score;
       if (classOf(u).healer) score = -Math.abs(d-2)*6;
-      else if (u.cls==="archer" || u.cls==="crossbow") score = -Math.abs(d-3)*7;
-      else score = -d*7;
+      else if (u.cls==="archer" || u.cls==="crossbow") score = -Math.abs(d-3)*(style==="direct"?5:7);
+      else if (u.cls==="mage" && style!=="direct") score = -Math.abs(d-2)*7;
+      else score = -d*(style==="direct"?9:7);
       var td2 = terrainDefAt(dest.x,dest.y);
-      score += heightAt(dest.x,dest.y)*2 + (td2.def||0)*1.4 + (td2.evade||0)*.09 - dest.cost*.2;
+      score += heightAt(dest.x,dest.y)*2*P.height/1.6
+        + ((td2.def||0)*1.4 + (td2.evade||0)*.09) * P.terr - dest.cost*.2;
+      if (style==="tactical" && u.cls==="thief" && anchor && d===1){
+        var fl = flankOf(dest, anchor);
+        score += fl==="back" ? 14 : fl==="side" ? 8 : -6;   // 繞到側面／背後待命
+      }
+      if (style==="coordinated" && anchor){
+        score += alliesNear(anchor,2)*3;
+        if (boss && !u.boss) score -= dist(dest.x,dest.y,boss.x,boss.y)*1.4;
+      }
       if (score > bestScore){ bestScore = score; bestDest = dest; }
     });
     best = { dest:bestDest, action:null, target:null, score:bestScore };
@@ -4871,6 +5055,7 @@ function startBattle(){
   addLog("<b>" + esc(G.stage.name) + "</b> — " + esc(G.stage.intro), "gold");
   addLog("地形：<b>" + esc(G.stage.land || G.stage.short) + "</b>。勝利條件：" + esc(G.stage.objective) + "。", "");
   addLog("天氣：<b>" + esc(weatherLabel()) + "</b> — " + esc(WEATHERS[G.weather].desc) + "。", "gold");
+  if (G.stage.aiDesc) addLog("敵方行動：<b>" + esc(G.stage.aiDesc) + "</b>", "bad");
   if (G.weather === "fog")
     addLog("濃霧籠罩戰場，敵人只剩霧影與<b>？</b>提示。靠近到 <b>2 格內</b>才會現形，霧的濃淡每回合都可能變化。", "bad");
   showToast(G.stage.name + "・" + weatherLabel(), 2400);
@@ -4895,7 +5080,9 @@ function renderDialogue(){
   var line = G.dialogue.lines[G.dialogue.idx];
   var spk = dialogueSpeaker(line);
   var nameEl = $("dlgName");
-  nameEl.textContent = spk ? spk.name : line.who;
+  // 說話的隊員若本章待命不在場，名字仍顯示本人（不露內部 id），聚光燈則略過
+  var benchEntry = !spk && partyEntry(line.who);
+  nameEl.textContent = spk ? spk.name : (benchEntry ? benchEntry.name : line.who);
   nameEl.className = "dlg-name" + (spk && spk.team==="enemy" ? " enemy" : "");
   $("dlgText").textContent = line.text;
   $("dlgNext").textContent = G.dialogue.idx >= G.dialogue.lines.length-1 ? "開始戰鬥 ▾" : "下一句 ▾";
@@ -5011,27 +5198,55 @@ function checkEnd(){
   var boss = G.units.filter(function(u){ return u.boss; })[0];
   var enemiesAlive = aliveUnits("enemy").length;
   var partyAlive = aliveUnits("player").length;
-  // 第一章我方不能死任何一人：有人倒下直接敗北，優先於勝利判定：
-  // 就算同一擊也擊倒了最後一名敵人，我方有人倒下這一章就算輸。
-  if (G.stage && G.stage.noCasualty){
-    var fallen = G.units.filter(function(u){ return u.team === "player" && !u.alive; })[0];
-    if (fallen){ finishBattle(false, fallen.name + "倒下了", fallen.name); return true; }
+  // 每章倒下規則不同，優先於勝利判定：就算同一擊也擊倒了最後一名
+  // 敵人，觸發失敗條件這一章就算輸。第一章任何一人倒下就輸；
+  // 第二章最多倒 1 人（任何人，倒下者下一章無法出征）；
+  // 第三章亞連不能倒下。
+  var fallenList = G.units.filter(function(u){ return u.team === "player" && !u.alive; });
+  if (G.stage && G.stage.heroMustSurvive){
+    var hero = fallenList.filter(function(u){ return u.id === "p-sword"; })[0];
+    if (hero){ finishBattle(false, "亞連倒下了", "亞連", "hero"); return true; }
+  }
+  if (G.stage && G.stage.maxCasualties != null && fallenList.length > G.stage.maxCasualties){
+    finishBattle(false,
+      fallenList.map(function(u){ return u.name; }).join("、") + "倒下了",
+      fallenList[fallenList.length - 1].name,
+      G.stage.maxCasualties === 0 ? "casualty0" : "casualty1");
+    return true;
   }
   if (partyAlive === 0){ finishBattle(false); return true; }
   if (enemiesAlive === 0 || (boss && !boss.alive)){ finishBattle(true); return true; }
   return false;
 }
-function finishBattle(won, failReason, fallenName){
+function finishBattle(won, failReason, fallenName, failKind){
   G.phase = "over";
   setBgm("title");
   G.mode = "idle"; G.active = null; G.targets = null; G.moves = null;
+  G.pendingAction = null; G.pendingTarget = null; G.splashTiles = null; G.menuItems = [];
+  /* 戰鬥結束（勝利／敗北）：指令選單（含移動／攻擊／技能／道具／待機／結束回合）
+     立刻收起並清掉殘留內容，只留結算畫面與重試／重新編隊等按鈕，不擋畫面。
+     renderActionPanel 隨後也會把側欄行動按鈕換成「戰鬥結束。」 */
+  var cmd = $("cmdMenu");
+  if (cmd){ cmd.classList.add("hidden"); cmd.innerHTML = ""; }
+  cmdCache = "";
+  document.body.classList.remove("cmd-open");
+  closeDetail();
   syncPartyState();
+  // 勝利才記下本章倒下的人：下一章無法出征（第二章死 1 人過關）。
+  // 敗北重試不記，重新挑戰時全員照常出征。
+  var fallenThisStage = G.units.filter(function(u){ return u.team === "player" && !u.alive; });
+  if (won && fallenThisStage.length){
+    fallenThisStage.forEach(function(u){
+      if (G.fallenIds.indexOf(u.id) < 0) G.fallenIds.push(u.id);
+    });
+  }
   G.units.forEach(function(u){
     if (u.team==="player") u.celebrate = won && u.alive;
   });
   updateTopBar(); renderTurnOrder(); renderActionPanel();
   sfx(won ? "victory" : "defeat");
   var isFinal = G.stageIdx >= STAGES.length - 1;
+  if (won && isFinal) G.ngPlusUnlocked = true;   // 三章通關開啟二周目
   var sheet = $("overlaySheet");
   if (won){
     addLog("<b>勝利！</b>" + (isFinal ? "戰爭結束了。" : "準備前往下一章。"), "gold");
@@ -5040,8 +5255,13 @@ function finishBattle(won, failReason, fallenName){
       '<h2>' + (isFinal ? "蒼輝重臨大地" : G.stage.short + "・制壓") + '</h2>' +
       '<canvas class="result-party" width="480" height="104" data-anim-party aria-label="慶祝勝利的隊伍"></canvas>' +
       '<p class="story">' + (isFinal
-        ? "黑鐵將軍沃爾夫倒下了。王國的旗幟再次在高地上飄揚，而亞連一行人的名字，將被吟遊詩人傳唱下去。"
-        : "敵軍已被擊退。隊伍稍作休整，朝著下一個戰場前進。") + '</p>' +
+        ? "黑鐵將軍沃爾夫倒下了。王國的旗幟再次在高地上飄揚，而亞連一行人的名字，將被吟遊詩人傳唱下去。<br><b>" +
+          esc(ngLabel(G.ngPlus + 1)) + "已開啟</b>：敵人等級、血量、攻擊、防禦都會提高，行動也更聰明——會集火、包圍、優先打弱的、保護頭目。敢再戰一輪嗎？"
+        : "敵軍已被擊退。隊伍稍作休整，朝著下一個戰場前進。" +
+          (fallenThisStage.length
+            ? "但<b>" + esc(fallenThisStage.map(function(u){ return u.name; }).join("、")) +
+              "</b>倒下了，下一章無法出征，剩下的人要連他的份一起戰鬥。"
+            : "")) + '</p>' +
       '<div class="result-stats">' +
         '<div class="rs"><div class="k">回合數</div><div class="v">' + G.stats.rounds + '</div></div>' +
         '<div class="rs"><div class="k">擊倒敵人</div><div class="v">' + G.stats.kills + '</div></div>' +
@@ -5049,8 +5269,9 @@ function finishBattle(won, failReason, fallenName){
       '</div>' +
       '<div class="row-btns">' +
         (isFinal
-          ? '<button type="button" class="primary big-btn" data-overlay="title">回到標題</button>' +
-            '<button type="button" class="big-btn" data-overlay="replay">再玩一次</button>'
+          ? '<button type="button" class="primary big-btn" data-overlay="ngplus">進入' + esc(ngLabel(G.ngPlus + 1)) + '（敵人強化）</button>' +
+            '<button type="button" class="big-btn" data-overlay="title">回到標題</button>' +
+            '<button type="button" class="big-btn ghost" data-overlay="replay">再玩一次（一周目）</button>'
           : '<button type="button" class="primary big-btn" data-overlay="next">前往下一章</button>' +
             '<button type="button" class="big-btn" data-overlay="title">回到標題</button>') +
       '</div>';
@@ -5060,7 +5281,11 @@ function finishBattle(won, failReason, fallenName){
       '<div class="kicker">敗 北</div>' +
       '<h2>' + (failReason ? esc(failReason) : "旗幟倒下了") + '</h2>' +
       '<canvas class="result-party" width="480" height="104" data-anim-party aria-label="倒下的隊伍"></canvas>' +
-      '<p class="story">' + (failReason
+      '<p class="story">' + (failKind === "hero"
+        ? "主角亞連倒下了，這一戰就結束了，就算其他隊友還活著也一樣。調整站位、互相掩護，保護好亞連再挑戰一次吧。"
+        : failKind === "casualty1"
+        ? "這一章最多只能倒下 1 人，已經倒下 2 人，這一戰就結束了。調整站位、互相掩護，保護好每一個人再挑戰一次吧。"
+        : failReason
         ? "這一章我方不能有任何人倒下，" + esc(fallenName || "隊友") + "一倒下，這一戰就結束了。調整站位、互相掩護，保護好每一個人再挑戰一次吧。"
         : "但故事還沒結束。調整編隊與站位，善用職業克制、高地與背擊，再挑戰一次吧。") + '</p>' +
       '<div class="result-stats">' +
@@ -5186,7 +5411,7 @@ function updateTopBar(){
     $("stageSub").textContent = "HD-2D 經典回合制戰棋";
     return;
   }
-  $("stageName").textContent = G.stage.name;
+  $("stageName").textContent = G.stage.name + (G.ngPlus ? "・" + ngLabel(G.ngPlus) : "");
   var roundText = G.phase==="battle" || G.phase==="over" ? "第 <b>" + Math.max(1,G.round) + "</b> 回合・" : "";
   $("stageSub").innerHTML = roundText + "目標：" + esc(G.stage.objective) +
     "・我方 <b>" + aliveUnits("player").length + "</b>／敵方 <b>" + aliveUnits("enemy").length + "</b>" +
@@ -5646,8 +5871,13 @@ function renderActionPanel(){
     return;
   }
   if (G.phase==="formation"){
-    el.innerHTML = '<p class="prompt" style="margin:0">編隊中：點選兩名隊員交換部署位置，確認後出擊。本場天氣 <b>' +
-      esc(weatherLabel()) + '</b>，地形 ' + esc(G.stage.land || "") + '。</p>';
+    var fixedNames = stageAliveFixedIds(G.stageIdx).map(function(id){ return partyEntry(id).name; }).join("、");
+    var fallenNames = stageRoster(G.stageIdx).filter(isFallen)
+      .map(function(id){ return partyEntry(id).name; }).join("、");
+    el.innerHTML = '<p class="prompt" style="margin:0">編隊中：本章固定部署 <b>' + stageDeployCount(G.stageIdx) +
+      ' 人</b>，固定出征：<b>' + esc(fixedNames) + '</b>，還可選 <b>' + stageFreeCount(G.stageIdx) +
+      ' 人</b>' + (fallenNames ? '。<b>' + esc(fallenNames) + '</b>上一章倒下，本章無法出征' : '') +
+      '。本場天氣 <b>' + esc(weatherLabel()) + '</b>，地形 ' + esc(G.stage.land || "") + '。</p>';
     return;
   }
   if (G.phase==="over"){
@@ -5800,11 +6030,13 @@ function forecastHtml(){
     (notes.length ? '<p class="fc-notes">' + notes.join("<br>") + '</p>' : "") + buttons;
 }
 
-/* ================= 我的概念（隱藏面板） =================
-   預設按鈕與內容都不顯示；標題畫面連按 C 三下（每下間隔 1.2 秒內）
-   按鈕才出現，點按鈕展開概念內容，再點一次或按「關閉」收起；
-   再連按 C 三下把按鈕也藏回去。玩家正常遊玩不會看到。 */
+/* ================= 我的概念（隱藏面板）＋章節隱藏 =================
+   預設「我的概念」按鈕與第二、三章章節按鈕都不顯示，標題畫面
+   只看得到第一章；連按 C 三下（每下間隔 1.2 秒內）概念按鈕與
+   第二、三章才一起出現、可以選擇，再連按 C 三下一起藏回去。
+   玩家正常遊玩只會從第一章開始打。 */
 var conceptUnlocked = false, conceptOpen = false;
+var chaptersUnlocked = false;
 var conceptCcount = 0, conceptCat = 0;
 function conceptHtml(){
   return '<div class="concept-wrap">' +
@@ -5827,6 +6059,9 @@ function conceptHtml(){
     '</div></div>';
 }
 function syncConcept(scroll){
+  document.querySelectorAll("[data-chapter]").forEach(function(b){
+    if (+b.getAttribute("data-chapter") > 0) b.classList.toggle("hidden", !chaptersUnlocked);
+  });
   var btn = $("btnConcept"), panel = $("conceptPanel");
   if (!btn || !panel) return;
   btn.classList.toggle("hidden", !conceptUnlocked);
@@ -5852,6 +6087,7 @@ document.addEventListener("keydown", function(evt){
     if (conceptCcount >= 3){
       conceptCcount = 0;
       conceptUnlocked = !conceptUnlocked;
+      chaptersUnlocked = conceptUnlocked;
       if (!conceptUnlocked) conceptOpen = false;
       syncConcept(conceptUnlocked);
     }
@@ -5862,9 +6098,10 @@ document.addEventListener("keydown", function(evt){
 function showTitle(){
   hideDialogue();
   conceptOpen = false;
+  G.fallenIds = [];
   G.phase = "title";
   G.partyState = freshPartyState(1);
-  G.formation = stageRoster(G.stageIdx || 0);
+  G.formation = defaultFormation(0);
   setupStage(0);
   G.phase = "title";
   $("btnRestart").disabled = true;
@@ -5883,9 +6120,19 @@ function showTitle(){
     '<p class="chart-note"><b>劍剋斧・斧剋槍・槍剋劍</b>，弓剋法系、重弩破甲、盜賊突襲射手；高地、背擊、每章不同的地形與隨機天氣都會改變戰局。</p>' +
     '<div class="chapter-row">' +
       '<button type="button" class="chapter-btn primary" data-chapter="0">第一章・河畔遭遇戰<small>橋頭與淺灘・救出傑米，賽門加入</small></button>' +
-      '<button type="button" class="chapter-btn" data-chapter="1">第二章・森林遺跡<small>石柱與碎石・尼特加入・隊伍 Lv3</small></button>' +
-      '<button type="button" class="chapter-btn" data-chapter="2">第三章・王城高地<small>石階與城垛・雷洛加入</small></button>' +
+      '<button type="button" class="chapter-btn' + (chaptersUnlocked ? "" : " hidden") + '" data-chapter="1">第二章・森林遺跡<small>石柱與碎石・尼特加入・隊伍 Lv3</small></button>' +
+      '<button type="button" class="chapter-btn' + (chaptersUnlocked ? "" : " hidden") + '" data-chapter="2">第三章・王城高地<small>石階與城垛・雷洛加入</small></button>' +
     '</div>' +
+    (G.ngPlusUnlocked
+      ? '<div class="deploy-rule" style="text-align:center">' +
+        (G.ngPlus
+          ? '<div><b>' + esc(ngLabel(G.ngPlus)) + '進行中</b>：敵人等級與數值提高、行動更聰明。</div>'
+          : '<div><b>' + esc(ngLabel(G.ngPlus + 1)) + '已開啟</b>：敵人會變強、變聰明。</div>') +
+        '<div class="row-btns" style="margin-top:10px">' +
+        '<button type="button" class="primary big-btn" data-overlay="ngplus">進入' + esc(ngLabel(G.ngPlus + 1)) + '（敵人強化）</button>' +
+        (G.ngPlus ? '<button type="button" class="big-btn ghost" data-overlay="ngoff">回到一周目</button>' : '') +
+        '</div></div>'
+      : '') +
     '<div class="row-btns"><button type="button" class="big-btn ghost" data-overlay="help">玩法說明</button></div>' +
     conceptHtml() +
     '<div class="game-credit">作者：賽喵喵 · 賽喵喵之蒼輝戰記（SaiMiaoMiao: Azure Radiance Chronicle）v1.0.0 — 原創致敬作品：玩法靈感來自《三角戰略》（Triangle Strategy）</div>';
@@ -5894,9 +6141,10 @@ function showTitle(){
   setBgm("title");
 }
 function startChapter(idx){
+  G.fallenIds = [];   // 直接選章節是新的一輪，沒人帶著上一章的倒下紀錄
   var preset = [1,3,5][idx];
   G.partyState = freshPartyState(preset);
-  G.formation = stageRoster(idx);
+  G.formation = defaultFormation(idx);
   setupStage(idx);
   showFormation();
 }
@@ -5905,27 +6153,67 @@ function showFormation(){
   G.phase = "formation";
   G.formationSel = null;
   G.units.forEach(function(u){ u.celebrate = false; });
-  var cards = G.formation.map(function(partyId, slotIdx){
-    var u = G.units.filter(function(x){ return x.id===partyId; })[0];
+  var pool = stageRoster(G.stageIdx);
+  var fixed = stageAliveFixedIds(G.stageIdx);
+  var count = stageDeployCount(G.stageIdx), free = stageFreeCount(G.stageIdx);
+  var fixedNames = fixed.map(function(id){ return partyEntry(id).name; }).join("、");
+  var fallenInPool = pool.filter(isFallen);
+  var benchCount = pool.length - fallenInPool.length - count;
+  // 待命隊員不在 G.units（不上場）：建暫存單位供卡片數值與小圖使用
+  G.poolUnits = {};
+  pool.forEach(function(id){
+    var deployed = G.units.filter(function(x){ return x.id===id; })[0];
+    if (deployed) G.poolUnits[id] = deployed;
+    else { var p = partyEntry(id); G.poolUnits[id] = makeUnit(p.id, p.name, p.cls, "player", 0, 0); }
+  });
+  var cards = pool.map(function(partyId){
+    var u = G.poolUnits[partyId];
     var cls = classOf(u);
-    return '<button type="button" class="formation-card" data-formation-slot="' + slotIdx + '">' +
+    var slotIdx = G.formation.indexOf(partyId);
+    var isFixed = fixed.indexOf(partyId) >= 0;
+    var hasFallen = isFallen(partyId);
+    var stateCls = hasFallen ? " fallen" : isFixed ? " fixed" : (slotIdx >= 0 ? "" : " bench");
+    var badge = hasFallen ? "✕ 無法出征・已倒下"
+      : isFixed ? "◆ 固定出征・位置 " + (slotIdx+1)
+      : slotIdx >= 0 ? "出征・位置 " + (slotIdx+1)
+      : "待命・點選換入";
+    return '<button type="button" class="formation-card' + stateCls + '" data-formation-id="' + partyId + '"' +
+      ' aria-label="' + esc(u.name) + (hasFallen ? "，上一章倒下，無法出征" : isFixed ? "，固定出征，不能換下" : slotIdx >= 0 ? "，出征" : "，待命") + '">' +
       '<canvas width="96" height="96" data-anim-unit="' + u.id + '" aria-label="' + esc(u.name) + '"></canvas>' +
       '<div class="fc-name">' + esc(u.name) + '</div>' +
       '<div class="fc-sub">' + cls.name + '・Lv' + u.level + '<br>HP ' + u.maxhp + '・' +
         (cls.healer ? "治療 " + healAmount(u,1) : cls.magic ? "魔攻 " + u.mag : "攻擊 " + u.atk) +
         '・速度 ' + u.spd + '<br>技能：' + cls.skill.name + '（TP ' + cls.skill.cost + '）</div>' +
-      '<span class="fc-slot">部署位置 ' + (slotIdx+1) + '</span></button>';
+      '<span class="fc-slot">' + badge + '</span></button>';
   }).join("");
+  var hint = benchCount > 0
+    ? '點一名出征隊員、再點待命隊員即可換人（待命 ' + benchCount + ' 人不會上場）；點兩名出征隊員交換部署位置。'
+    : fallenInPool.length
+    ? '剩下的人剛好 ' + count + ' 人，全員出征；點兩名隊員可交換部署位置。'
+    : '本章隊員剛好 ' + count + ' 人，全員出征；點兩名隊員可交換部署位置。';
+  var fallenLine = fallenInPool.length
+    ? '<div><b>' + esc(fallenInPool.map(function(id){ return partyEntry(id).name; }).join("、")) +
+      '</b>上一章倒下，本章<b>無法出征</b>，' + count + ' 人從剩下的人裡選。</div>'
+    : '';
   $("overlaySheet").innerHTML =
     '<div class="kicker">編 隊</div>' +
     '<h2>' + esc(G.stage.name) + '</h2>' +
-    '<p class="story">' + esc(G.stage.intro) + '<br>勝利條件：<b style="color:var(--gold2)">' + esc(G.stage.objective) + '</b>。點選兩名隊員可交換部署位置。</p>' +
-    '<p class="story">地形：<b style="color:var(--gold2)">' + esc(G.stage.land || G.stage.short) + '</b><br>' +
+    '<p class="story">' + esc(G.stage.intro) + '<br>勝利條件：<b style="color:var(--gold2)">' + esc(G.stage.objective) + '</b>。</p>' +
+    '<div class="deploy-rule">' +
+      '<div><b>出擊編制：固定 ' + count + ' 人</b>（不能多也不能少）</div>' +
+      '<div>固定出征：<b>' + esc(fixedNames) + '</b>（鎖定，不能換下）</div>' +
+      '<div>還可選 <b>' + free + ' 人</b>（自由位置已選 ' + free + '／' + free + '）</div>' + fallenLine +
+      '<div class="deploy-hint">' + hint + '</div>' +
+    '</div>' +
+    '<p class="story">敵方行動：<b style="color:var(--gold2)">' +
+    (G.ngPlus ? esc(ngLabel(G.ngPlus)) + '：敵人等級與數值提高、行動更聰明（集火、包圍、優先打弱的、保護頭目）。' : '') +
+    esc(G.stage.aiDesc || "") + '</b><br>' +
+    '地形：<b style="color:var(--gold2)">' + esc(G.stage.land || G.stage.short) + '</b><br>' +
     '本場天氣：<b style="color:var(--gold2)">' + esc(weatherLabel()) + '</b> — ' + esc(WEATHERS[G.weather].desc) +
     (G.weather==="fog" ? '。出擊後濃霧會藏起敵人，只剩霧影與問號，靠近 2 格內才現形。' : '。') + '</p>' +
     '<div class="formation-grid">' + cards + '</div>' +
     '<div class="row-btns">' +
-      '<button type="button" class="primary big-btn" data-overlay="deploy">出擊！</button>' +
+      '<button type="button" class="primary big-btn" data-overlay="deploy">出擊！（' + count + ' 人）</button>' +
       '<button type="button" class="big-btn ghost" data-overlay="title">回到標題</button>' +
     '</div>';
   $("overlay").classList.remove("hidden");
@@ -5937,25 +6225,44 @@ function showFormation(){
      續播、不重頭，編隊到戰鬥音樂不斷。 */
   setBgm(battleBgmName());
 }
-function formationClick(slotIdx){
+function formationClick(partyId){
   ensureAudio(); sfx("select");
-  if (G.formationSel == null){
-    G.formationSel = slotIdx;
-  } else if (G.formationSel === slotIdx){
+  if (isFallen(partyId)){
     G.formationSel = null;
-  } else {
-    var tmp = G.formation[G.formationSel];
-    G.formation[G.formationSel] = G.formation[slotIdx];
-    G.formation[slotIdx] = tmp;
-    var idx = G.stageIdx;
-    setupStage(idx, { keepWeather:true });   // 交換部署不重抽天氣
+    document.querySelectorAll("[data-formation-id]").forEach(function(card){
+      card.classList.remove("selected");
+    });
+    showToast(partyEntry(partyId).name + "上一章倒下了，無法出征", 2000);
+    return;
+  }
+  var sel = G.formationSel;
+  function refreshSel(){
+    document.querySelectorAll("[data-formation-id]").forEach(function(card){
+      card.classList.toggle("selected", card.getAttribute("data-formation-id") === G.formationSel);
+    });
+  }
+  if (sel == null){ G.formationSel = partyId; refreshSel(); return; }
+  if (sel === partyId){ G.formationSel = null; refreshSel(); return; }
+  var selSlot = G.formation.indexOf(sel), slot = G.formation.indexOf(partyId);
+  if (selSlot >= 0 && slot >= 0){
+    // 兩名出征隊員：交換部署位置（固定出征也可換位置，只不能換下）
+    G.formation[selSlot] = partyId; G.formation[slot] = sel;
+    setupStage(G.stageIdx, { keepWeather:true });   // 交換部署不重抽天氣
     showFormation();
     return;
   }
-  var cards = document.querySelectorAll("[data-formation-slot]");
-  cards.forEach(function(card){
-    card.classList.toggle("selected", +card.getAttribute("data-formation-slot") === G.formationSel);
-  });
+  if (selSlot < 0 && slot < 0){ G.formationSel = partyId; refreshSel(); return; }
+  // 一名出征、一名待命：換人。固定出征者鎖定，不能被換下。
+  var deployedId = selSlot >= 0 ? sel : partyId;
+  var benchId = selSlot >= 0 ? partyId : sel;
+  if (isFixedMember(deployedId)){
+    G.formationSel = null; refreshSel();
+    showToast(partyEntry(deployedId).name + "是固定出征，不能換下", 2000);
+    return;
+  }
+  G.formation[G.formation.indexOf(deployedId)] = benchId;
+  setupStage(G.stageIdx, { keepWeather:true });   // 換人不重抽天氣
+  showFormation();
 }
 function retryStage(){
   if (G.stageSnapshot) G.partyState = JSON.parse(JSON.stringify(G.stageSnapshot));
@@ -6309,9 +6616,13 @@ $("overlaySheet").addEventListener("click", function(evt){
   if (evt.target.closest("[data-concept-close]")){ ensureAudio(); sfx("select"); toggleConceptPanel(false); return; }
   if (evt.target.closest("[data-concept]")){ ensureAudio(); sfx("select"); toggleConceptPanel(); return; }
   var chapterBtn = evt.target.closest("[data-chapter]");
-  if (chapterBtn){ ensureAudio(); sfx("select"); startChapter(+chapterBtn.getAttribute("data-chapter")); return; }
-  var slotBtn = evt.target.closest("[data-formation-slot]");
-  if (slotBtn){ formationClick(+slotBtn.getAttribute("data-formation-slot")); return; }
+  if (chapterBtn){
+    var chIdx = +chapterBtn.getAttribute("data-chapter");
+    if (chIdx > 0 && !chaptersUnlocked) return;   // 第二、三章藏起來時不能選
+    ensureAudio(); sfx("select"); startChapter(chIdx); return;
+  }
+  var slotBtn = evt.target.closest("[data-formation-id]");
+  if (slotBtn){ formationClick(slotBtn.getAttribute("data-formation-id")); return; }
   var btn = evt.target.closest("[data-overlay]");
   if (!btn) return;
   ensureAudio(); sfx("select");
@@ -6325,7 +6636,9 @@ $("overlaySheet").addEventListener("click", function(evt){
     if (G.stageSnapshot) G.partyState = JSON.parse(JSON.stringify(G.stageSnapshot));
     setupStage(G.stageIdx); showFormation();
   }
-  else if (act==="replay") startChapter(0);
+  else if (act==="ngplus"){ G.ngPlus = (G.ngPlus || 0) + 1; G.ngPlusUnlocked = true; startChapter(0); }
+  else if (act==="ngoff"){ G.ngPlus = 0; showTitle(); }
+  else if (act==="replay"){ G.ngPlus = 0; startChapter(0); }
 });
 $("btnHelp").addEventListener("click", function(){ ensureAudio(); sfx("select"); $("helpModal").classList.remove("hidden"); });
 $("btnCloseHelp").addEventListener("click", function(){ sfx("select"); $("helpModal").classList.add("hidden"); });
@@ -6559,7 +6872,7 @@ $("bgmVol").addEventListener("input", function(){
 
 /* ================= 初始化 ================= */
 G.partyState = freshPartyState(1);
-G.formation = stageRoster(G.stageIdx || 0);
+G.formation = defaultFormation(0);
 G.phase = "title";
 setupStage(0);
 showTitle();

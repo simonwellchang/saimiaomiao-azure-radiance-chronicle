@@ -469,7 +469,21 @@
     font-size:.74rem; font-weight:900; }
   /* 高度跟著畫布比例走（height:auto），不固定 px 拉伸；實際像素由 drawMiniCanvases 依顯示尺寸×DPR 渲染，不被 CSS 放大糊掉 */
   .result-party{ width:min(560px,100%); height:auto; display:block; margin:6px auto 2px; }
-  .tech-line{ margin-top:16px; color:#a5936f; font-size:.78rem; letter-spacing:.14em; }
+  /* 我的概念：預設隱藏，標題畫面連按 C 三下才出現按鈕（作者專用，玩家看不到） */
+  .concept-wrap{ margin-top:16px; }
+  .concept-btn{ min-height:38px; padding:6px 20px; border-radius:999px; font-size:.9rem;
+    background:rgba(255,255,255,.05); color:var(--gold2); border:1px solid var(--line); letter-spacing:.14em; }
+  .concept-btn.hidden,.concept-panel.hidden{ display:none; }
+  .concept-panel{ position:relative; margin:12px auto 0; max-width:640px; text-align:left;
+    background:rgba(20,16,10,.55); border:1px solid var(--line); border-radius:14px; padding:16px 18px 14px; }
+  .concept-panel h3{ margin:0; text-align:center; font-family:"Noto Serif TC",serif; font-weight:900;
+    color:var(--gold2); letter-spacing:.18em; font-size:1.05rem; }
+  .concept-panel h4{ margin:14px 0 4px; color:var(--gold); font-size:.95rem; letter-spacing:.12em; }
+  .concept-panel p{ margin:0; color:#e0d4b8; line-height:1.75; font-size:.92rem; }
+  .concept-panel b{ color:var(--gold2); }
+  .concept-close-row{ text-align:center; margin-top:16px; }
+  .concept-x{ position:absolute; top:8px; right:8px; min-height:32px; padding:2px 11px;
+    border-radius:999px; font-size:.85rem; background:rgba(255,255,255,.06); color:var(--gold2); }
   .game-credit{ margin-top:14px; padding-top:12px; border-top:1px solid rgba(216,178,106,.25); color:var(--muted); font-size:.8rem; line-height:1.7; text-align:center; }
   footer.game-credit{ margin-top:18px; padding:14px 8px 4px; }
   /* ---------- dialogue (spotlight conversation) ---------- */
@@ -853,7 +867,7 @@
     </div>
     <div class="help-sec">
       <h4>勝負</h4>
-      <p>擊敗所有敵軍獲勝；第三章只要擊敗<b>黑鐵將軍沃爾夫</b>即可。我方全滅則敗北，可重試本章。</p>
+      <p>擊敗所有敵軍獲勝；第三章只要擊敗<b>黑鐵將軍沃爾夫</b>即可。<b>第一章我方不能有任何人倒下</b>，任何一人倒下就直接敗北，就算其他隊友還活著也一樣。我方全滅同樣敗北，可重試本章。</p>
     </div>
     <div class="close-row"><button type="button" class="primary big-btn" id="btnCloseHelp">知道了</button></div>
   </div>
@@ -956,7 +970,8 @@ function partyEntry(id){ return PARTY.filter(function(p){ return p.id === id; })
 var STAGES = [
   {
     name:"第一章・河畔遭遇戰", short:"河畔平原",
-    objective:"擊敗所有敵軍",
+    objective:"擊敗所有敵軍，我方不能有任何人倒下",
+    noCasualty:true,   // 失敗條件：我方任何一人倒下即敗北，就算其他隊友還活著
     land:"河畔平原・橋頭、淺灘與蘆葦叢",
     partyIds:["p-sword","p-lance","p-axe","p-archer","p-mage","p-cleric","p-simon"],
     weatherPool:[["sunny",3],["rain",3],["fog",2],["leaves",2]],
@@ -2335,7 +2350,7 @@ var PIX = {
   lance:  { main:"#3565b8", dark:"#21437f", light:"#7fb2e0", hair:"#24304e" },
   axe:    { main:"#b44f24", dark:"#7c3315", light:"#e07a4a", hair:"#74301e" },
   archer: { main:"#2e7d52", dark:"#1d5436", light:"#7fc96b", hair:"#2f5527" },
-  mage:   { main:"#7448b8", dark:"#4a3380", light:"#b388ff", hair:"#553a80" },
+  mage:   { main:"#2563c4", dark:"#1a4496", light:"#6396dc", hair:"#6a3684" },
   cleric: { main:"#c79a3f", dark:"#8a6a2c", light:"#f2e3b3", hair:"#a87f2e" },
   greatsword: { main:"#7d8894", dark:"#4c545e", light:"#c3ccd4", hair:"#9aa4ae" },
   crossbow: { main:"#3f6b3a", dark:"#2a4a28", light:"#9bc46b", hair:"#4a3826" },
@@ -2402,7 +2417,7 @@ var SPRITE_SCALE = {};
 var SPRITE_DIRS = ["e","s","w","n"];   // 對應 DIRS：0東 1南 2西 3北
 var ENEMY_SPRITES = { sword:1, archer:1, lance:1, mage:1, axe:1, cleric:1 };
 var spriteImgs = {}, spriteVariants = {};
-var SPRITE_VER = "?v=26";   // 換圖時改版號，避開瀏覽器快取到舊圖／失敗回應
+var SPRITE_VER = "?v=29";   // 換圖時改版號，避開瀏覽器快取到舊圖／失敗回應（v29：全員實色化——法師寶藍袍、僧侶金邊提亮、敵法師／敵僧侶暗袍提亮、盜賊／重劍士灰調上色；非行動不再壓暗）
 // v17：去背時暗色身體（黑袍／暗鎧／披風）因接近背景色被整片吃成
 // 透明破洞，人物看起來透視——52 張角色圖的內部破洞已以周邊顏色
 // 修補為不透明，法線圖同位置一併修補；之後換圖勿再用顏色鍵去背。
@@ -2545,9 +2560,17 @@ function litUnitSprite(key){
     var mr = Math.min(1.24, amb + diff*0.40 + fill*0.08);
     var mg = Math.min(1.21, amb + diff*0.36 + fill*0.10);
     var mb = Math.min(1.20, amb + diff*0.30 + fill*0.16);
-    d[i]   = Math.min(255, r*mr + spec*255);
-    d[i+1] = Math.min(255, gg*mg + spec*242);
-    d[i+2] = Math.min(255, b*mb + spec*204);
+    var lr = Math.min(255, r*mr + spec*255);
+    var lg = Math.min(255, gg*mg + spec*242);
+    var lb = Math.min(255, b*mb + spec*204);
+    // 全員打光後把顏色往離開灰階的方向推，飽和補回來維持實色；
+    // 法師／僧侶（chang 反映看起來半透明）補得更多。
+    var satBoost = (key.indexOf("mage") >= 0 || key.indexOf("cleric") >= 0) ? 1.22 : 1.14;
+    var lum = lr*.299 + lg*.587 + lb*.114;
+    lr = Math.max(0, Math.min(255, lum + (lr-lum)*satBoost));
+    lg = Math.max(0, Math.min(255, lum + (lg-lum)*satBoost));
+    lb = Math.max(0, Math.min(255, lum + (lb-lum)*satBoost));
+    d[i] = lr; d[i+1] = lg; d[i+2] = lb;
   }
   g.putImageData(px, 0, 0);
   litSpriteCache[key] = cv;
@@ -2598,8 +2621,8 @@ function spriteHeight(u, scale){
    敵人暗紅／暗紫／黑系，頭目沃夫黑底金邊、底座大一圈。 */
 var BASE_COLORS = {
   player: { sword:"#2c4a7d", lance:"#27616e", axe:"#3d5a80",
-            archer:"#2e6b46", mage:"#3b4a8f", cleric:"#e8e0cc", greatsword:"#4a5560",
-            crossbow:"#556b2f", thief:"#2f333d" },
+            archer:"#274d36", mage:"#2c2560", cleric:"#b98d4f", greatsword:"#37414d",
+            crossbow:"#4a3b26", thief:"#3d2f45" },   // 底座色與衣服拉開（白袍僧侶不用白底座、綠衣弓手不用亮綠底座），人物才站得實
   enemy:  { sword:"#6e2430", lance:"#5c2438", axe:"#3a2a33",
             archer:"#5f2f26", mage:"#43265e", cleric:"#33253f", boss:"#23202b" }
 };
@@ -2663,7 +2686,7 @@ function hopPose(u, t){
 function drawChessBase(g, u, cx, groundY, scale, light, pose){
   var d = baseDims(u, scale);
   var col = (u.team === "player" ? BASE_COLORS.player : BASE_COLORS.enemy)[u.boss ? "boss" : u.cls] || "#2c4a7d";
-  var lf = light === "dim" ? .72 : (light === "active" ? 1.1 : 1);
+  var lf = light === "dim" ? .92 : (light === "active" ? 1.1 : 1);   // 底座同步不壓暗，整枚棋子實色
   var gold = shade(u.boss ? "#e8bc55" : "#d9a441", lf);
   var rimW = (u.boss ? 3.4 : 2.2) * scale;
   var topY = -d.below, botCy = -d.ryBot;   // 本地座標：底座底 y=0，頂面中心 y=topY
@@ -2705,16 +2728,24 @@ function drawChessBase(g, u, cx, groundY, scale, light, pose){
 }
 /* light：戰鬥中只有要操作（行動中）的角色高亮，其他角色保持微暗，
    一眼看出現在輪到誰。light 為 "active"／"dim"／null（標題、頭像小圖不套用）。 */
-function unitLightFilter(light){
-  if (light === "active") return "brightness(1.12) saturate(1.05)";
-  if (light === "dim") return "brightness(.74) saturate(.85)";
+function unitLightFilter(light, cls){
+  // 非行動角色不再壓暗（chang 反映法師、僧侶看起來半透明，檢查後全員
+  // 一起改）：dim 只微降亮度、反而補飽和，維持實色；行動中靠聚光燈＋
+  // 標記＋微亮區分，不靠把其他人壓暗。法師／僧侶完全不變暗。
+  if (cls === "mage" || cls === "cleric"){
+    if (light === "active") return "brightness(1.08) saturate(1.25)";
+    if (light === "dim") return "brightness(1.02) saturate(1.22)";
+    return "";
+  }
+  if (light === "active") return "brightness(1.10) saturate(1.12)";
+  if (light === "dim") return "brightness(.93) saturate(1.10)";
   return "";
 }
 function drawUnitSprite(g, u, fx, fy, scale, t, light){
   var sp = spriteFor(u);
   var im = spriteImgs[sp.key];
   if (!im || !im.complete || !im.naturalWidth){ drawUnitSpritePixel(g, u, fx, fy, scale, t, light); return; }
-  var lightFilter = unitLightFilter(light);
+  var lightFilter = unitLightFilter(light, u.cls);
   var filter = (sp.tint ? sp.tint + " " : "") + lightFilter;
   var src = filter ? (spriteVariant(sp.key, filter) ||
                       (sp.tint ? (spriteVariant(sp.key, sp.tint) || im)
@@ -2756,14 +2787,24 @@ function drawUnitSprite(g, u, fx, fy, scale, t, light){
     // 深色描邊：剪影往四邊各偏一點先畫，人物輪廓與地形分離、看起來實心
     var outline = spriteVariant(sp.key, "brightness(0)");
     if (outline){
-      var oa = (u.alpha == null ? 1 : u.alpha) * .5, oo = 1.7 * scale;
+      // 全員描邊加粗、八方向，輪廓實心不透；法師／僧侶全不透明最粗
+      var strong = u.cls === "mage" || u.cls === "cleric";
+      var oa = (u.alpha == null ? 1 : u.alpha) * (strong ? 1 : .9), oo = (strong ? 2.1 : 1.9) * scale;
       g.globalAlpha = oa;
       g.drawImage(outline, dx - oo, dy, W, H);
       g.drawImage(outline, dx + oo, dy, W, H);
       g.drawImage(outline, dx, dy - oo, W, H);
       g.drawImage(outline, dx, dy + oo, W, H);
+      var od = oo * .72;
+      g.drawImage(outline, dx - od, dy - od, W, H);
+      g.drawImage(outline, dx + od, dy - od, W, H);
+      g.drawImage(outline, dx - od, dy + od, W, H);
+      g.drawImage(outline, dx + od, dy + od, W, H);
       g.globalAlpha = u.alpha == null ? 1 : u.alpha;
     }
+    g.drawImage(src, dx, dy, W, H);
+    // 全員再疊畫一次：縮小繪製平滑出來的半透明邊緣像素被第二層補實，
+    // 邊緣不再透出棋盤綠（內部本來全不透明，疊畫不改變顏色）。
     g.drawImage(src, dx, dy, W, H);
   }
   catch(e){   // 畫圖丟例外也不能只剩影子：改畫像素版人物
@@ -2805,7 +2846,7 @@ function drawUnitSpritePixel(g, u, fx, fy, scale, t, light){
   g.fillStyle = "rgba(8,10,20," + (.45 * shK).toFixed(3) + ")";
   g.beginPath(); g.ellipse(fx, fy + 2*scale, 27*scale*shK, 8*scale*shK, 0, 0, 6.29); g.fill();
   drawChessBase(g, u, fx, groundY, scale, light, pose);
-  try { g.filter = unitLightFilter(light) || "none"; } catch(e){}
+  try { g.filter = unitLightFilter(light, u.cls) || "none"; } catch(e){}
   g.translate(fx + hurtShake*P*scale, feetY);
   g.rotate(pose.rot * flip);
   g.scale(scale*flip*pose.sqX, scale*pose.sqY);
@@ -3940,11 +3981,11 @@ function initPost(){
       "  float fogBand = smoothstep(0.60,1.0,uv.y)*0.055\n" +       // 遠景霧 + 地面霧帶（漂移）
       "    + smoothstep(0.34,0.0,uv.y)*(0.05+0.035*sin(uv.x*11.0+uTime*0.3+sin(uv.y*9.0)))\n" +
       "    + 0.028*sin(uv.x*5.0-uTime*0.22)*smoothstep(0.55,0.15,uv.y);\n" +
-      "  col = mix(col, uFogCol, clamp(fogBand,0.0,0.14));\n" +
+      "  col = mix(col, uFogCol, clamp(fogBand,0.0,0.10));\n" +   // 霧帶上限壓低，前景角色（尤其藍袍法師）不被霧色洗淡
       "  vec3 snapped = floor(col*16.0+0.5)/16.0;\n" +              // 調色盤吸附
       "  col = mix(col, snapped, 0.45);\n" +
-      "  col *= vec3(1.02,1.0,0.95);\n" +                          // 暖色調（黃昏光）
-      "  col = mix(vec3(lum), col, 1.02);\n" +                 // 飽和度（沉穩不過豔）
+      "  col *= vec3(1.01,1.0,0.99);\n" +                          // 暖色調（黃昏光；藍色少壓一點，藍袍不發灰）
+      "  col = mix(vec3(lum), col, 1.07);\n" +                 // 飽和度（沉穩不過豔，角色顏色站得住）
       "  col = (col-0.5)*1.06+0.5;\n" +                             // 對比加強
       "  float ring = smoothstep(0.035,0.0,abs(rd-uRippleAge*0.34)) * exp(-uRippleAge*2.2);\n" +
       "  col += vec3(0.55,0.80,1.0) * ring * 0.09;\n" +
@@ -4341,11 +4382,17 @@ function inRangeFrom(u, pos, target, min, max){
   return d >= min && d <= maxAdj;
 }
 function targetsFrom(u, pos, action){
+  // 目標隊伍一律以施放者為準：旋風斬打「對方」、群體治癒補「自己人」。
+  // 原本寫死 enemy／player，敵方斧兵放旋風斬時 enemy 變成自己的隊友，
+  // 會橫掃帝國弓兵／僧侶；敵方僧侶群體治癒也會補到我方。
+  var foeTeam = u.team==="player" ? "enemy" : "player";
   if (action==="skill" && u.cls==="axe"){
-    return aliveUnits("enemy").filter(function(e){ return dist(pos.x,pos.y,e.x,e.y)===1 && !isHiddenEnemy(e); });
+    return aliveUnits(foeTeam).filter(function(e){
+      return dist(pos.x,pos.y,e.x,e.y)===1 && !(u.team==="player" && isHiddenEnemy(e));
+    });
   }
   if (action==="skill" && u.cls==="cleric"){
-    return aliveUnits("player").filter(function(a){ return dist(pos.x,pos.y,a.x,a.y)<=2 && a.hp<a.maxhp; });
+    return aliveUnits(u.team).filter(function(a){ return dist(pos.x,pos.y,a.x,a.y)<=2 && a.hp<a.maxhp; });
   }
   if (action==="heal" || (action==="attack" && classOf(u).healer)){
     var r = [0,2];
@@ -4435,7 +4482,7 @@ function skillOpts(u){
 }
 function healAmount(u, mult){ return Math.round((8 + u.mag*0.72) * (mult||1)); }
 function counterInfo(att, def, action){
-  if (action !== "attack") return null;
+  if (action !== "attack" || att.team === def.team) return null;   // 反擊只打攻擊者那一方
   if (classOf(def).healer) return null;
   var range = classOf(def).range;
   if (!inRangeFrom(def, {x:def.x,y:def.y}, att, range[0], range[1])) return null;
@@ -4542,6 +4589,7 @@ function impactFx(def, crit, magic){
   sfx(crit ? "crit" : magic ? "magicHit" : "hit");
 }
 async function applyDamage(att, def, calc, tok){
+  if (att.team === def.team) return false;   // 絕對不誤傷自己人（範圍／濺射／反擊的最後防線）
   if (def.team === "enemy") def.fogRevealed = true;   // 被打中（或被閃開）就現形一回合
   if (att.team === "enemy") att.fogRevealed = true;
   var c = tileCenter(def.x,def.y);
@@ -4660,7 +4708,7 @@ async function executeAction(att, action, target, tok){
   // 火球濺射
   if (action==="skill" && att.cls==="mage"){
     var splash = aliveUnits(target.team).filter(function(e){
-      return e !== target && e.alive && dist(target.x,target.y,e.x,e.y)===1;
+      return e !== target && e.alive && e.team !== att.team && dist(target.x,target.y,e.x,e.y)===1;
     });
     for (var s=0;s<splash.length;s++){
       var sc = tileCenter(splash[s].x,splash[s].y);
@@ -4963,11 +5011,17 @@ function checkEnd(){
   var boss = G.units.filter(function(u){ return u.boss; })[0];
   var enemiesAlive = aliveUnits("enemy").length;
   var partyAlive = aliveUnits("player").length;
+  // 第一章我方不能死任何一人：有人倒下直接敗北，優先於勝利判定：
+  // 就算同一擊也擊倒了最後一名敵人，我方有人倒下這一章就算輸。
+  if (G.stage && G.stage.noCasualty){
+    var fallen = G.units.filter(function(u){ return u.team === "player" && !u.alive; })[0];
+    if (fallen){ finishBattle(false, fallen.name + "倒下了", fallen.name); return true; }
+  }
   if (partyAlive === 0){ finishBattle(false); return true; }
   if (enemiesAlive === 0 || (boss && !boss.alive)){ finishBattle(true); return true; }
   return false;
 }
-function finishBattle(won){
+function finishBattle(won, failReason, fallenName){
   G.phase = "over";
   setBgm("title");
   G.mode = "idle"; G.active = null; G.targets = null; G.moves = null;
@@ -5001,12 +5055,14 @@ function finishBattle(won){
             '<button type="button" class="big-btn" data-overlay="title">回到標題</button>') +
       '</div>';
   } else {
-    addLog("<b>敗北……</b>隊伍全滅了。", "bad");
+    addLog("<b>敗北……</b>" + (failReason ? esc(failReason) + "。" : "隊伍全滅了。"), "bad");
     sheet.innerHTML =
       '<div class="kicker">敗 北</div>' +
-      '<h2>旗幟倒下了</h2>' +
+      '<h2>' + (failReason ? esc(failReason) : "旗幟倒下了") + '</h2>' +
       '<canvas class="result-party" width="480" height="104" data-anim-party aria-label="倒下的隊伍"></canvas>' +
-      '<p class="story">但故事還沒結束。調整編隊與站位，善用職業克制、高地與背擊，再挑戰一次吧。</p>' +
+      '<p class="story">' + (failReason
+        ? "這一章我方不能有任何人倒下，" + esc(fallenName || "隊友") + "一倒下，這一戰就結束了。調整站位、互相掩護，保護好每一個人再挑戰一次吧。"
+        : "但故事還沒結束。調整編隊與站位，善用職業克制、高地與背擊，再挑戰一次吧。") + '</p>' +
       '<div class="result-stats">' +
         '<div class="rs"><div class="k">撐過回合</div><div class="v">' + G.stats.rounds + '</div></div>' +
         '<div class="rs"><div class="k">擊倒敵人</div><div class="v">' + G.stats.kills + '</div></div>' +
@@ -5744,9 +5800,68 @@ function forecastHtml(){
     (notes.length ? '<p class="fc-notes">' + notes.join("<br>") + '</p>' : "") + buttons;
 }
 
+/* ================= 我的概念（隱藏面板） =================
+   預設按鈕與內容都不顯示；標題畫面連按 C 三下（每下間隔 1.2 秒內）
+   按鈕才出現，點按鈕展開概念內容，再點一次或按「關閉」收起；
+   再連按 C 三下把按鈕也藏回去。玩家正常遊玩不會看到。 */
+var conceptUnlocked = false, conceptOpen = false;
+var conceptCcount = 0, conceptCat = 0;
+function conceptHtml(){
+  return '<div class="concept-wrap">' +
+    '<button type="button" id="btnConcept" class="concept-btn' + (conceptUnlocked ? "" : " hidden") +
+      '" data-concept aria-expanded="' + (conceptOpen ? "true" : "false") + '" aria-controls="conceptPanel">我的概念</button>' +
+    '<div id="conceptPanel" class="concept-panel' + (conceptOpen ? "" : " hidden") + '">' +
+      '<button type="button" class="concept-x" data-concept-close aria-label="關閉概念">✕</button>' +
+      '<h3>我的概念</h3>' +
+      '<h4>核心概念</h4>' +
+      '<p>經典回合制戰棋：<b>格子移動＋職業克制</b>，玩法靈感來自《三角戰略》，世界、角色與劇情原創。每一章都有新夥伴加入、隊伍變大——第一章救出傑米後弩手<b>賽門</b>加入，第二章僱傭兵盜賊<b>尼特</b>加入，第三章獸族重劍士<b>雷洛</b>加入。</p>' +
+      '<h4>畫面與角色</h4>' +
+      '<p>HD-2D 呈現：<b>PIXELCORE 分層深度 × WEBGL2 動態光照</b>，角色與場景都有法線圖光照的立體感，但不能亮到洗掉人物、必須清楚可讀。角色是 Q 版約 2.5 頭身、大頭、兩點眼睛、無鼻子嘴巴、粗輪廓平色塊；每隻先做<b>東南西北四方向</b>再過 SpriteFusion Pixel Snapper（Colors 16）。所有人站在中間高度的<b>西洋棋底座</b>上，移動是果凍式跳躍。</p>' +
+      '<h4>戰鬥系統</h4>' +
+      '<p>等角格子、依<b>速度</b>決定全員行動順序、TP 技能、攻擊預覽；<b>劍剋斧・斧剋槍・槍剋劍</b>，弓剋法系、重弩破甲、盜賊突襲射手。高地、背擊、側擊與反擊都會改變戰局，選目標時出現<b>拋物線指引</b>（攻擊紅、技能金、治療綠），克制時跳出 Weak!。</p>' +
+      '<h4>地形與天氣</h4>' +
+      '<p>每章地形都不同：河畔的橋頭、淺灘、蘆葦與泥濘；森林遺跡的石柱、碎石與藤蔓地；王城高地的石階、城垛與王座紅毯，城垛還讓弓／弩射程 +1。每場天氣隨機——晴、雨、霧、雪、落葉風各有效果，<b>霧天敵人真的藏起來</b>，只剩霧影與問號，靠近才現形。</p>' +
+      '<h4>音樂</h4>' +
+      '<p>軍團行進曲的氛圍，參考舒伯特《軍隊行進曲》的風格原創合成（不抄旋律），<b>標題與每一章各一首不同的曲子</b>：標題輕版、第一章明亮、第二章小調沉穩、第三章盛大。音效與音樂分開調整。</p>' +
+      '<div class="concept-close-row"><button type="button" class="big-btn ghost" data-concept-close>關閉</button></div>' +
+    '</div></div>';
+}
+function syncConcept(scroll){
+  var btn = $("btnConcept"), panel = $("conceptPanel");
+  if (!btn || !panel) return;
+  btn.classList.toggle("hidden", !conceptUnlocked);
+  panel.classList.toggle("hidden", !conceptOpen);
+  btn.setAttribute("aria-expanded", conceptOpen ? "true" : "false");
+  if (scroll){
+    var target = conceptOpen ? panel : btn;
+    try { target.scrollIntoView({ behavior:"smooth", block:"nearest" }); } catch (e) {}
+  }
+}
+function toggleConceptPanel(open){
+  conceptOpen = (typeof open === "boolean") ? open : !conceptOpen;
+  syncConcept(conceptOpen);
+}
+document.addEventListener("keydown", function(evt){
+  if (evt.key === "Escape" && conceptOpen){ toggleConceptPanel(false); return; }
+  if (G.phase !== "title") { conceptCcount = 0; return; }
+  if ((evt.key === "c" || evt.key === "C") && !evt.repeat && !evt.ctrlKey && !evt.metaKey && !evt.altKey){
+    if (!$("helpModal").classList.contains("hidden")){ conceptCcount = 0; return; }
+    var now = performance.now();
+    conceptCcount = (now - conceptCat < 1200) ? conceptCcount + 1 : 1;
+    conceptCat = now;
+    if (conceptCcount >= 3){
+      conceptCcount = 0;
+      conceptUnlocked = !conceptUnlocked;
+      if (!conceptUnlocked) conceptOpen = false;
+      syncConcept(conceptUnlocked);
+    }
+  } else if (evt.key !== "Shift") conceptCcount = 0;
+});
+
 /* ================= 標題與編隊場景 ================= */
 function showTitle(){
   hideDialogue();
+  conceptOpen = false;
   G.phase = "title";
   G.partyState = freshPartyState(1);
   G.formation = stageRoster(G.stageIdx || 0);
@@ -5772,7 +5887,7 @@ function showTitle(){
       '<button type="button" class="chapter-btn" data-chapter="2">第三章・王城高地<small>石階與城垛・雷洛加入</small></button>' +
     '</div>' +
     '<div class="row-btns"><button type="button" class="big-btn ghost" data-overlay="help">玩法說明</button></div>' +
-    '<div class="tech-line">PIXELCORE 分層深度 × WEBGL2 動態光照</div>' +
+    conceptHtml() +
     '<div class="game-credit">作者：賽喵喵 · 賽喵喵之蒼輝戰記（SaiMiaoMiao: Azure Radiance Chronicle）v1.0.0 — 原創致敬作品：玩法靈感來自《三角戰略》（Triangle Strategy）</div>';
   $("overlay").classList.remove("hidden");
   updateTopBar(); renderTurnOrder(); renderUnitCard(); renderActionPanel();
@@ -6191,6 +6306,8 @@ $("turnOrder").addEventListener("click", function(evt){
   if (u){ G.inspect = u; renderUnitCard(); sfx("select"); }
 });
 $("overlaySheet").addEventListener("click", function(evt){
+  if (evt.target.closest("[data-concept-close]")){ ensureAudio(); sfx("select"); toggleConceptPanel(false); return; }
+  if (evt.target.closest("[data-concept]")){ ensureAudio(); sfx("select"); toggleConceptPanel(); return; }
   var chapterBtn = evt.target.closest("[data-chapter]");
   if (chapterBtn){ ensureAudio(); sfx("select"); startChapter(+chapterBtn.getAttribute("data-chapter")); return; }
   var slotBtn = evt.target.closest("[data-formation-slot]");
@@ -6450,6 +6567,29 @@ camCheck();
 fitBoardResolution();
 initPost();
 requestAnimationFrame(mainLoop);
+</script>
+<script>
+/* 遊玩人數統計(GoatCounter,作者帳號 kalakala):與《拉霸防衛戰》《普隆德拉的裂隙》
+   共用同一帳號,本遊戲固定記專用路徑 /azure-radiance-chronicle 與其他遊戲分開,不混數字。
+   只在正式部署站計數:http/https、非本機/區網、非 Muse 預覽、非 iframe
+   內嵌時才注入官方 count.js;本機、file:// 與預覽不注入、不灌水。
+   畫面不顯示人數,統計在背景累積,作者在 GoatCounter 後台看 /azure-radiance-chronicle。 */
+(function playCounter(){
+ try{
+  if(location.protocol!=="http:"&&location.protocol!=="https:")return;
+  var host=(location.hostname||"").toLowerCase();
+  if(!host)return;
+  if(/(^|\.)(localhost|local)$/.test(host))return;
+  if(/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.|0\.0\.0\.0$)/.test(host))return;
+  if(host.indexOf("muse")>=0||host.indexOf("hatch")>=0)return;
+  if(window.top!==window.self)return;
+  window.goatcounter={path:"/azure-radiance-chronicle",title:"賽喵喵之蒼輝戰記"};
+  var s=document.createElement("script");
+  s.setAttribute("data-goatcounter","https://kalakala.goatcounter.com/count");
+  s.async=true;s.src="https://gc.zgo.at/count.js";
+  (document.head||document.documentElement).appendChild(s);
+ }catch(e){/* 靜默失敗,不影響遊戲 */}
+})();
 </script>
 </body>
 </html>

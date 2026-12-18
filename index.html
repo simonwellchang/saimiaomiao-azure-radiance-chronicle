@@ -69,22 +69,24 @@
   .vignette{ position:absolute; inset:0; pointer-events:none; z-index:2;
     background:radial-gradient(ellipse at 50% 44%, transparent 58%, rgba(6,4,2,.40) 100%); }
   /* ---------- battle HUD overlay（敵方資訊卡／底部頭像列） ---------- */
+  /* 敵方資訊小卡：縮小貼在棋盤右上角，不擋棋盤中央與人物 */
   .enemy-card{
-    position:absolute; top:52px; right:12px; z-index:5; width:min(252px,52%);
-    background:rgba(14,12,18,.88); border:1px solid rgba(240,217,164,.55);
-    box-shadow:0 10px 28px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.6);
-    padding:9px 12px 10px; color:#f2ead8; pointer-events:none;
+    position:absolute; top:8px; right:8px; z-index:6; width:min(188px,46%);
+    background:rgba(14,12,18,.86); border:1px solid rgba(240,217,164,.55);
+    box-shadow:0 8px 22px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.6);
+    padding:6px 9px 7px; color:#f2ead8; pointer-events:none;
   }
   .enemy-card.hidden,.battle-hud.hidden{ display:none; }
-  .enemy-card .ec-top{ display:flex; align-items:baseline; gap:8px; }
-  .enemy-card .ec-lv{ font-size:.8rem; color:var(--muted); font-weight:700; white-space:nowrap; }
-  .enemy-card .ec-name{ font-family:"Noto Serif TC",serif; font-weight:900; font-size:1.02rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .enemy-card .ec-class{ margin-left:auto; font-size:.8rem; color:#ffb0b0; font-weight:900; white-space:nowrap; }
-  .enemy-card .ec-weak{ color:#ff4d4d; font-style:italic; font-weight:900; font-family:Georgia,serif; }
-  .enemy-card .ec-hp{ display:flex; align-items:center; gap:8px; margin-top:6px; font-size:.82rem; }
-  .enemy-card .ec-bar{ flex:1; height:8px; background:rgba(255,255,255,.16); border:1px solid rgba(0,0,0,.6); }
+  .board-wrap.foe-card-on .tile-info{ display:none; } /* 小卡佔右上角時，地形提示先讓位 */
+  .enemy-card .ec-top{ display:flex; align-items:baseline; gap:6px; }
+  .enemy-card .ec-lv{ font-size:.72rem; color:var(--muted); font-weight:700; white-space:nowrap; }
+  .enemy-card .ec-name{ font-family:"Noto Serif TC",serif; font-weight:900; font-size:.92rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .enemy-card .ec-class{ margin-left:auto; font-size:.72rem; color:#ffb0b0; font-weight:900; white-space:nowrap; }
+  .enemy-card .ec-weak{ margin-left:auto; color:#ff4d4d; font-style:italic; font-weight:900; font-family:Georgia,serif; font-size:.74rem; }
+  .enemy-card .ec-hp{ display:flex; align-items:center; gap:6px; margin-top:4px; font-size:.74rem; }
+  .enemy-card .ec-bar{ flex:1; height:6px; background:rgba(255,255,255,.16); border:1px solid rgba(0,0,0,.6); }
   .enemy-card .ec-bar i{ display:block; height:100%; background:linear-gradient(90deg,#e05252,#f2994a); }
-  .enemy-card .ec-nums{ display:flex; gap:14px; margin-top:6px; font-size:.84rem; color:var(--muted); }
+  .enemy-card .ec-nums{ display:flex; flex-wrap:wrap; gap:2px 9px; margin-top:4px; font-size:.76rem; color:var(--muted); }
   .enemy-card .ec-nums b{ color:#fff; }
   .battle-hud{
     position:absolute; left:0; right:0; bottom:0; z-index:4; pointer-events:none;
@@ -224,8 +226,11 @@
     .cmd-item{ min-height:34px; font-size:.88rem; padding:4px 7px; }
     .cmd-item .cmd-ico{ width:21px; height:21px; }
     .cmd-hints{ display:none; }
-    .enemy-card{ width:min(196px,58%); padding:7px 9px 8px; top:8px; right:8px; }
-    .enemy-card .ec-name{ font-size:.9rem; }
+    .enemy-card{ width:min(164px,46%); padding:5px 8px 6px; top:6px; right:6px; }
+    .enemy-card .ec-name{ font-size:.86rem; }
+    .enemy-card .ec-lv,.enemy-card .ec-class{ font-size:.68rem; }
+    .enemy-card .ec-hp{ font-size:.7rem; }
+    .enemy-card .ec-nums{ font-size:.72rem; gap:2px 7px; }
     .battle-hud{ gap:5px; padding:4px 5px; flex-wrap:nowrap; }
     .hud-current{ padding:3px 7px 3px 3px; gap:5px; }
     .hud-current canvas{ width:32px; height:32px; }
@@ -589,7 +594,7 @@
     .hud-order::-webkit-scrollbar{ display:none; }
     .hud-face{ padding:2px 2px 0; }
     .hud-face canvas{ width:31px; height:31px; }
-    .enemy-card{ width:min(216px,62%); }
+    .enemy-card{ width:min(164px,46%); top:6px; right:6px; }
     .detail-card{ width:min(360px,94%); max-height:92%; overflow-y:auto; }
     .detail-card .dt-close{ min-height:48px; }
     .dialogue .dlg-btns button{ min-height:44px; padding:6px 20px; }
@@ -635,6 +640,10 @@
       align-self:center;
     }
     .tile-info{ display:none; }   /* 觸控沒有 hover，提示條只會遮棋盤 */
+    /* 敵方小卡貼棋盤右上角、再縮一號，橫式棋盤中央人物不被擋 */
+    .enemy-card{ width:min(172px,42%); top:6px; right:6px; padding:5px 8px 6px; }
+    .enemy-card .ec-name{ font-size:.88rem; }
+    .enemy-card .ec-nums{ font-size:.74rem; }
     /* 鏡頭按鈕：縮小、半透明、移到棋盤左上角橫排，不再一整欄蓋住左側人物 */
     body.cam-on .cam-btns{
       flex-direction:row; gap:4px; left:5px; top:5px; transform:none;
@@ -5148,10 +5157,11 @@ function renderTurnOrder(){
 }
 /* 棋盤上 HUD：右上敵方資訊卡、左下當前角色卡、底部行動順序頭像列 */
 function renderBattleHud(){
-  var hud = $("battleHud"), card = $("enemyCard");
+  var hud = $("battleHud"), card = $("enemyCard"), wrap = $("boardWrap");
   if (!hud || !card) return;
   if (G.phase !== "battle" || G.dialogue || !G.active){
     hud.classList.add("hidden"); card.classList.add("hidden");
+    if (wrap) wrap.classList.remove("foe-card-on");
     return;
   }
   var cur = G.active, cls = classOf(cur), curHidden = isHiddenEnemy(cur);
@@ -5183,7 +5193,11 @@ function renderBattleHud(){
   // 敵方資訊卡：點選／鎖定的敵人
   var foe = (G.pendingTarget && G.pendingTarget.team==="enemy") ? G.pendingTarget
           : (G.inspect && G.inspect.team==="enemy" && G.inspect.alive) ? G.inspect : null;
-  if (!foe || isHiddenEnemy(foe)){ card.classList.add("hidden"); return; }
+  if (!foe || isHiddenEnemy(foe)){
+    card.classList.add("hidden");
+    if (wrap) wrap.classList.remove("foe-card-on");
+    return;
+  }
   var fcls = classOf(foe);
   var hit = null, crit = null, weak = false;
   if (cur.team === "player" && cur !== foe){
@@ -5203,9 +5217,10 @@ function renderBattleHud(){
     '<b>' + foe.hp + '</b><span>/ ' + foe.maxhp + '</span></div>' +
     (hit != null
       ? '<div class="ec-nums"><span>命中 <b>' + hit + '%</b></span><span>暴擊 <b>' + crit + '%</b></span>' +
-        (weak ? '<span class="ec-weak">Weak!</span>' : '') + '<span style="margin-left:auto">Ⓨ Y 詳細</span></div>'
+        (weak ? '<span class="ec-weak">Weak!</span>' : '') + '</div>'
       : '<div class="ec-nums"><span>攻擊 <b>' + foe.atk + '</b></span><span>防禦 <b>' + foe.def + '</b></span><span>速度 <b>' + foe.spd + '</b></span></div>');
   card.classList.remove("hidden");
+  if (wrap) wrap.classList.add("foe-card-on");
 }
 /* ================= 遊戲內指令選單（靠邊停放／移動時頂部細條・滑鼠／觸控／鍵盤） ================= */
 var ITEMS = {
@@ -5363,7 +5378,7 @@ function renderCommandMenu(){
   var side = c.x < 480 ? "dock-right" : "dock-left";
   var foeCard = $("enemyCard");
   var cardShown = foeCard && !foeCard.classList.contains("hidden");
-  var top = barMode ? "" : (side === "dock-right" ? (cardShown ? "158px" : "54px") : "54px");
+  var top = barMode ? "" : (side === "dock-right" ? (cardShown ? "84px" : "54px") : "54px");
   var placeCls = (barMode ? "cmdbar " + (G.mode === "move" ? "cmdbar-move" : "cmdbar-target") : side) + " mode-" + G.mode;
   var html = '<div class="cmd-title">' + esc(menu.title) + '</div>' +
     (G.mode === "forecast" ? '<div class="cmd-forecast">' + forecastStripHtml() + '</div>' : '') +

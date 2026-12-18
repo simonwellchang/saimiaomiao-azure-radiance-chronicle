@@ -608,10 +608,14 @@
       background:linear-gradient(180deg, rgba(33,26,18,0), rgba(33,26,18,.98) 34%);
     }
   }
-  /* 手機橫向：棋盤靠左吃滿高度，指令改右側直欄 */
+  /* 手機橫向三欄：左棋盤／中人物狀態＋戰況／右指令直欄，一屏不捲動。
+     舊版棋盤只吃高度、人物卡掉到棋盤下方，棋盤與指令之間空一大塊黑；
+     現在中間欄就是人物狀態卡（頭像／職業／HP／TP／能力／技能），
+     下方接戰況紀錄，右欄固定給指令，版面填滿不留空黑。 */
   @media (max-height:540px) and (orientation:landscape){
-    .app{ padding:4px 0 12px; }
-    .topbar{ padding:0 10px; margin-bottom:5px; flex-wrap:nowrap; }
+    body{ overflow:hidden; }
+    .app{ padding:4px 0 6px; height:100dvh; display:flex; flex-direction:column; }
+    .topbar{ padding:0 10px; margin-bottom:5px; flex-wrap:nowrap; flex:none; }
     .stage-info{ flex-wrap:nowrap; overflow:hidden; }
     .stage-name{ font-size:1rem; white-space:nowrap; }
     .stage-sub{ font-size:.76rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -619,15 +623,62 @@
     .top-actions button{ min-height:34px; padding:4px 10px; font-size:.82rem; }
     .bgm-vol{ min-height:34px; padding:4px 8px; font-size:.8rem; gap:5px; }
     .bgm-vol input{ width:52px; }
-    .board-wrap{
-      border-radius:0; border-left:0; position:sticky; top:0; z-index:30;
-      width:min(calc(100% - 192px), calc((100dvh - 50px) * 1.5)); margin:0;
+    .layout{
+      flex:1; min-height:0; display:grid; gap:8px; align-items:stretch;
+      grid-template-columns:auto minmax(158px,1fr);
+      padding-right:188px;   /* 右欄留給固定定位的指令選單（176px＋邊距） */
     }
-    .side{ padding:0 10px; grid-template-columns:1fr 1fr; gap:10px; }
+    .board-wrap{
+      border-radius:0; border-left:0; position:relative; z-index:30; margin:0;
+      /* 高度吃滿、寬度同時保證中間人物欄至少 158px，不被棋盤擠掉 */
+      width:min(calc((100dvh - 54px) * 1.5), calc(100vw - 188px - 166px));
+      align-self:center;
+    }
+    .tile-info{ display:none; }   /* 觸控沒有 hover，提示條只會遮棋盤 */
+    /* 鏡頭按鈕：縮小、半透明、移到棋盤左上角橫排，不再一整欄蓋住左側人物 */
+    body.cam-on .cam-btns{
+      flex-direction:row; gap:4px; left:5px; top:5px; transform:none;
+    }
+    .cam-btns button{
+      width:30px; height:30px; min-height:30px; border-radius:8px;
+      font-size:.92rem; background:rgba(14,12,18,.52); opacity:.78;
+    }
+    .cam-btns button:active{ opacity:1; }
+    /* 中間欄：人物狀態卡在上、戰況紀錄填滿下方 */
+    .side{
+      padding:0; display:flex; flex-direction:column; gap:8px;
+      min-width:0; min-height:0; overflow:hidden;
+    }
     .panel-order,.panel-counter,.panel-action{ display:none; }
+    #unitPanel{ flex:none; max-height:80%; padding:8px 10px; border-radius:12px; overflow-y:auto; }
+    #unitPanel h3{ display:none; }
+    #unitPanel .unit-head{ gap:8px; }
+    #unitPanel .portrait, #unitPanel .fog-portrait{ width:46px; height:46px; border-radius:9px; }
+    #unitPanel .fog-portrait{ font-size:1.4rem; }
+    #unitPanel .unit-name{ font-size:1.02rem; }
+    #unitPanel .team-tag{ padding:0 6px; font-size:.68rem; margin-left:4px; }
+    #unitPanel .unit-class{ font-size:.76rem; line-height:1.35; }
+    #unitPanel .matchup{ font-size:.74rem; }
+    #unitPanel .bar{ height:8px; margin-top:6px; }
+    #unitPanel .bar-label{ font-size:.76rem; margin-top:2px; }
+    #unitPanel .tp-row{ margin-top:4px; font-size:.76rem; gap:4px; }
+    #unitPanel .tp-pip{ width:11px; height:11px; }
+    #unitPanel .stats{ grid-template-columns:repeat(4,1fr); gap:4px; margin-top:7px; }
+    #unitPanel .stat{ padding:3px 1px; border-radius:7px; }
+    #unitPanel .stat .k{ font-size:.64rem; }
+    #unitPanel .stat .v{ font-size:.9rem; line-height:1.25; }
+    #unitPanel .skill-box{ margin-top:7px; padding:6px 8px; font-size:.78rem; line-height:1.45; border-radius:9px; }
+    #unitPanel .prompt{ font-size:.84rem; line-height:1.5; margin-bottom:4px; }
+    .side .panel:last-child{
+      flex:1; min-height:0; display:flex; flex-direction:column;
+      padding:8px 10px; border-radius:12px;
+    }
+    .side .panel:last-child h3{ margin-bottom:5px; }
+    .side .log{ flex:1; min-height:0; max-height:none; font-size:.78rem; }
+    footer.game-credit{ display:none; }
     #cmdMenu{
-      position:fixed !important; left:auto !important; right:8px !important;
-      top:50px !important; bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) !important;
+      position:fixed !important; left:auto !important; right:6px !important;
+      top:47px !important; bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) !important;
       transform:none !important; width:176px !important; max-width:176px !important;
       z-index:45; display:flex; flex-direction:column; gap:6px;
       padding:8px; border-radius:14px; overflow-y:auto;
@@ -1103,10 +1154,14 @@ var RENDER_SCALE = 1;
 function fitBoardResolution(){
   var wrap = document.getElementById("boardWrap");
   var cssW = wrap && wrap.clientWidth ? wrap.clientWidth : 960;
-  var dpr = window.devicePixelRatio || 1;
-  /* 手機鏡頭會放大棋盤，渲染解析度多留一點餘裕，放大後不糊 */
-  var boost = (typeof CAM !== "undefined" && CAM.on) ? 1.35 : 1;
-  var targetW = Math.round(Math.min(Math.max(cssW * dpr * boost, 960), 2400));
+  /* 手機：DPR 上限 2.5、不再額外放大。舊版 cssW x DPR3 x 1.35 約
+     1580x1053，每幀整張 2D 重繪再上傳 WebGL，手機幀率被拖垮，
+     背景動畫看起來像靜止。cssW x 2.5 已達螢幕實際像素密度，
+     鏡頭放大也不糊，像素量少約六成，動畫跑得順。 */
+  var mobileCam = (typeof CAM !== "undefined" && CAM.on);
+  var dpr = Math.min(window.devicePixelRatio || 1, mobileCam ? 2.5 : 3);
+  var targetW = Math.round(Math.min(Math.max(cssW * dpr, 960), mobileCam ? 1280 : 2400));
+  RENDER_SCALE = targetW / 960;
   if (canvas.width === targetW) return;
   canvas.width = targetW;
   canvas.height = Math.round(targetW * 2 / 3);
@@ -1144,11 +1199,25 @@ var G = {
 var particles = [], floaters = [], projectiles = [], slashes = [];
 var ambient = [];
 for (var ai = 0; ai < 42; ai++) ambient.push({ x:Math.random()*960, y:Math.random()*640, r:1+Math.random()*2.2, s:.12+Math.random()*.3, ph:Math.random()*6.28 });
-/* 場景環境動畫（樹搖／草動／水流／雲影／光斑）共用時間；
-   使用者要求減少動態時凍結在靜止畫面，遊戲本身的行動動畫不受影響。 */
+/* 場景環境動畫（樹搖／草動／水流／雲影／天氣）共用時間軸。
+   手機常開「減少動態效果」，舊版直接把環境時間凍結在 0，樹、水、
+   雨雪落葉霧全部靜止，看起來像背景動畫壞掉。改為：減少動態時
+   環境動畫放慢到 45% 速度（溫和、不閃爍），但一定要看得到在動；
+   一般裝置全速。時間軸由主迴圈逐幀推進，ambT 只讀目前值。 */
 var REDUCED_MOTION = false;
-try { REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
-function ambT(t){ return REDUCED_MOTION ? 0 : t; }
+try {
+  var rmQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  REDUCED_MOTION = rmQuery.matches;
+  if (rmQuery.addEventListener) rmQuery.addEventListener("change", function(e){ REDUCED_MOTION = e.matches; });
+} catch(e){}
+var ambClock = 0, ambLastTs = 0;
+function ambT(t){ return ambClock; }
+function advanceAmbient(ts){
+  if (!ambLastTs) ambLastTs = ts;
+  var dt = Math.min(100, Math.max(0, ts - ambLastTs));
+  ambLastTs = ts;
+  ambClock += dt * (REDUCED_MOTION ? 0.45 : 1);
+}
 
 function $(id){ return document.getElementById(id); }
 function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
@@ -1289,7 +1358,7 @@ function drawBackground(t){
         for (var gb=0;gb<5;gb++){
           var gx=c.x+(hash2(x*41+gb,y*19)-.5)*TILE_W*.8;
           var gy=c.y+(hash2(x*23,y*43+gb)-.5)*TILE_H*.8;
-          var lean=Math.sin(ambT(t)*.0014 + gx*.02 + gy*.03 + gb)*1.9;   // 草尖隨風擺
+          var lean=Math.sin(ambT(t)*.002 + gx*.02 + gy*.03 + gb)*3.2;   // 草尖隨風擺
           ctx.beginPath(); ctx.moveTo(gx,gy); ctx.lineTo(gx-2+lean,gy-5);
           ctx.moveTo(gx+3,gy); ctx.lineTo(gx+4+lean,gy-6); ctx.stroke();
         }
@@ -1297,10 +1366,10 @@ function drawBackground(t){
       if (terr==="w"){
         // 棋盤外河水順流：波紋緩緩往下游移、邊緣淡出
         for (var wf=0;wf<2;wf++){
-          var wp=(hash2(x*7+wf,y*11) + ambT(t)*.000045*(1+wf*.35)) % 1;
+          var wp=(hash2(x*7+wf,y*11) + ambT(t)*.0001*(1+wf*.35)) % 1;
           var wx=c.x-30+wp*60, wy=c.y-8+wf*13+wp*6;
-          ctx.strokeStyle="rgba(205,232,240,"+(.14+.3*Math.sin(wp*Math.PI))+")";
-          ctx.lineWidth=1.8; ctx.lineCap="round";
+          ctx.strokeStyle="rgba(205,232,240,"+(.24+.42*Math.sin(wp*Math.PI))+")";
+          ctx.lineWidth=2.2; ctx.lineCap="round";
           ctx.beginPath(); ctx.moveTo(wx-12,wy);
           ctx.quadraticCurveTo(wx-4,wy-3.4,wx+4,wy);
           ctx.quadraticCurveTo(wx+10,wy+3.4,wx+16,wy); ctx.stroke();
@@ -1353,7 +1422,7 @@ function drawBackground(t){
   } else if (themeName==="forest"){
     for (var tr=0;tr<30;tr++){
       var tx=hash2(tr,51)*960, ty=34+hash2(tr,53)*86, ts=44+hash2(tr,57)*46;
-      var sw=Math.sin(ambT(t)*.0009+tr*1.3)*2.2;   // 遠景樹冠隨風微搖
+      var sw=Math.sin(ambT(t)*.0013+tr*1.3)*3.8;   // 遠景樹冠隨風微搖
       ctx.fillStyle = "rgba(24,34,20,.9)";
       ctx.beginPath(); ctx.arc(tx+sw,ty,ts*.52,0,6.29); ctx.arc(tx-ts*.4+sw*.6,ty+12,ts*.36,0,6.29);
       ctx.arc(tx+ts*.4+sw*.6,ty+12,ts*.38,0,6.29); ctx.fill();
@@ -1366,7 +1435,7 @@ function drawBackground(t){
   } else {
     for (var tr2=0;tr2<26;tr2++){
       var tx2=hash2(tr2,61)*960, ty2=44+hash2(tr2,67)*74, ts2=36+hash2(tr2,71)*38;
-      var sw2=Math.sin(ambT(t)*.0009+tr2*1.45)*2;
+      var sw2=Math.sin(ambT(t)*.0013+tr2*1.45)*3.4;
       ctx.fillStyle = "rgba(30,40,24,.88)";
       ctx.beginPath(); ctx.arc(tx2+sw2,ty2,ts2*.5,0,6.29); ctx.arc(tx2-ts2*.38+sw2*.6,ty2+10,ts2*.34,0,6.29);
       ctx.arc(tx2+ts2*.38+sw2*.6,ty2+10,ts2*.36,0,6.29); ctx.fill();
@@ -1408,7 +1477,7 @@ function drawBackground(t){
 
   // 邊緣景物：灌木／花叢／石塊，只在畫面四角，營造景深不擋棋盤
   [[36,560],[96,606],[884,566],[924,612],[28,330],[934,338]].forEach(function(bp,bi){
-    var bsway=Math.sin(ambT(t)*.0012+bi*1.9)*1.6;   // 邊緣灌木隨風微搖
+    var bsway=Math.sin(ambT(t)*.0017+bi*1.9)*2.8;   // 邊緣灌木隨風微搖
     for (var bb=0;bb<7;bb++){
       var bxx=bp[0]+(hash2(bi*9+bb,3)-.5)*76+bsway, byy=bp[1]+(hash2(bi*7+bb,5)-.5)*30;
       ctx.fillStyle = bb%2 ? "rgba(44,64,34,.95)" : "rgba(54,76,40,.95)";
@@ -1427,8 +1496,8 @@ function drawBackground(t){
   });
   // 樹蔭光斑：暖色光點灑在地面上，隨風輕移、明暗呼吸
   for (var dp=0;dp<26;dp++){
-    var dx2=hash2(dp,101)*960+Math.sin(ambT(t)*.0006+dp*1.7)*7, dy2=180+hash2(dp,103)*430;
-    var da=.032+.028*(.5+.5*Math.sin(ambT(t)*.0011+dp*2.3));
+    var dx2=hash2(dp,101)*960+Math.sin(ambT(t)*.0009+dp*1.7)*11, dy2=180+hash2(dp,103)*430;
+    var da=.055+.05*(.5+.5*Math.sin(ambT(t)*.0015+dp*2.3));
     var dg=ctx.createRadialGradient(dx2,dy2,2,dx2,dy2,44+hash2(dp,107)*40);
     dg.addColorStop(0,"rgba(255,224,160,"+da+")"); dg.addColorStop(1,"rgba(255,224,160,0)");
     ctx.fillStyle=dg;
@@ -1733,11 +1802,11 @@ function drawTile(x,y,t){
   ctx.drawImage(img, c.x - TILE_W/2 - 3, c.y - TILE_H/2 - 3, img.width / RENDER_SCALE, img.height / RENDER_SCALE);
   if (terr==="w" || terr==="d"){                    // 河水／淺灘順流：波紋往下游漂移（不進快取）
     ctx.save(); diamond(c.x, c.y, TILE_W-2, TILE_H-1); ctx.clip();
-    ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.lineWidth = 2.4; ctx.lineCap = "round";
     for (var w2=0; w2<2; w2++){
-      var wp2 = (hash2(x*7+w2, y*11+3) + ambT(t)*.000055*(1+w2*.3)) % 1;
+      var wp2 = (hash2(x*7+w2, y*11+3) + ambT(t)*.00012*(1+w2*.3)) % 1;
       var wx2 = c.x - 34 + wp2*68, wy2 = c.y - 9 + w2*13 + wp2*7;
-      ctx.strokeStyle = "rgba(212,238,244," + (.16 + .4*Math.sin(wp2*Math.PI)) + ")";
+      ctx.strokeStyle = "rgba(212,238,244," + (.26 + .5*Math.sin(wp2*Math.PI)) + ")";
       ctx.beginPath();
       ctx.moveTo(wx2-15, wy2); ctx.quadraticCurveTo(wx2-6, wy2-4, wx2+3, wy2);
       ctx.quadraticCurveTo(wx2+11, wy2+4, wx2+19, wy2);
@@ -1745,14 +1814,14 @@ function drawTile(x,y,t){
     }
     // 水面碎光閃爍
     for (var gl2=0; gl2<3; gl2++){
-      var ga = .12 + .3*Math.abs(Math.sin(ambT(t)*.002 + x*2.1 + y*1.3 + gl2*2.4));
+      var ga = .22 + .42*Math.abs(Math.sin(ambT(t)*.0028 + x*2.1 + y*1.3 + gl2*2.4));
       ctx.fillStyle = "rgba(230,246,250," + ga + ")";
-      ctx.fillRect(c.x + (hash2(x*13+gl2,y*7)-.5)*52, c.y + (hash2(x*5,y*17+gl2)-.5)*22, 4.5, 1.8);
+      ctx.fillRect(c.x + (hash2(x*13+gl2,y*7)-.5)*52, c.y + (hash2(x*5,y*17+gl2)-.5)*22, 5.5, 2.2);
     }
     ctx.restore();
   }
   if (terr==="." || terr==="f" || terr==="g" || terr==="v"){   // 草叢隨風擺（落葉風／雨天擺得更兇）
-    var windAmp = G.weather==="leaves" ? 2.1 : G.weather==="rain" ? 1.5 : 1;
+    var windAmp = G.weather==="leaves" ? 3 : G.weather==="rain" ? 2.2 : 1.5;
     var wind = Math.sin(ambT(t)*.0016 + x*.85 + y*1.25) * windAmp;
     ctx.strokeStyle = terr==="f" ? "rgba(96,128,66,.75)" : "rgba(84,112,56,.7)";
     ctx.lineWidth = 1.6; ctx.lineCap = "round";
@@ -1760,7 +1829,7 @@ function drawTile(x,y,t){
     for (var gt=0; gt<3; gt++){
       var gxp = c.x + (hash2(x*19+gt,y*23)-.5)*58;
       var gyp = c.y + 4 + (hash2(x*29,y*31+gt)-.5)*20;
-      var lean2 = wind*2.4 + Math.sin(ambT(t)*.0026 + gt*2.1 + x)*.9;
+      var lean2 = wind*3 + Math.sin(ambT(t)*.0034 + gt*2.1 + x)*1.3;
       ctx.moveTo(gxp, gyp); ctx.quadraticCurveTo(gxp+lean2*.4, gyp-4, gxp-1.6+lean2, gyp-7.5);
       ctx.moveTo(gxp+3, gyp); ctx.quadraticCurveTo(gxp+3+lean2*.4, gyp-4.5, gxp+4.2+lean2, gyp-9);
     }
@@ -1776,8 +1845,8 @@ function drawTile(x,y,t){
     ctx.restore();
   }
   if (G.weather==="rain" && terr!=="w" && terr!=="d"){   // 雨滴落在格面上的小漣漪
-    var rp = (hash2(x*41,y*43) + ambT(t)*.0009) % 1;
-    ctx.strokeStyle = "rgba(205,228,240,"+(.34*(1-rp))+")"; ctx.lineWidth = 1.3;
+    var rp = (hash2(x*41,y*43) + ambT(t)*.0013) % 1;
+    ctx.strokeStyle = "rgba(205,228,240,"+(.52*(1-rp))+")"; ctx.lineWidth = 1.7;
     ctx.beginPath();
     ctx.ellipse(c.x+(hash2(x*47,y*53)-.5)*44, c.y+(hash2(x*59,y*61)-.5)*20,
       2+rp*7, 1+rp*3, 0, 0, 6.29);
@@ -1795,8 +1864,8 @@ function drawTile(x,y,t){
 
 function drawTree(x,y,s,seed,t){
   // 深色樹冠：多層小簇＋光點，尺寸收斂不擋人物；樹冠隨風微搖、樹幹不動
-  var sway = Math.sin(ambT(t||0)*.0011 + seed*1.7)*s*.038
-           + Math.sin(ambT(t||0)*.0023 + seed*2.9)*s*.013;
+  var sway = Math.sin(ambT(t||0)*.0016 + seed*1.7)*s*.07
+           + Math.sin(ambT(t||0)*.0032 + seed*2.9)*s*.026;
   ctx.fillStyle = "rgba(12,16,8,.45)";
   ctx.beginPath(); ctx.ellipse(x,y+2,s*.4,s*.13,0,0,6.29); ctx.fill();
   ctx.fillStyle = "#4a3826";
@@ -1824,7 +1893,7 @@ function drawTileDecor(x,y,t){
     // 樹退到格子後角、尺寸收斂，站進森林的單位看得清楚
     drawTree(c.x-20, c.y-2, 42, x*13+y, t);
     drawTree(c.x+24, c.y-5, 32, x*17+y*3, t);
-    var bsw = Math.sin(ambT(t||0)*.0013 + x*1.4 + y)*1.1;
+    var bsw = Math.sin(ambT(t||0)*.0019 + x*1.4 + y)*2;
     ctx.fillStyle = "#3d5e31";
     [[-30,9,7],[30,7,6]].forEach(function(b){
       ctx.beginPath(); ctx.arc(c.x+b[0]+bsw,c.y+b[1],b[2],0,6.29); ctx.fill();
@@ -1844,7 +1913,7 @@ function drawTileDecor(x,y,t){
     ctx.beginPath(); ctx.arc(c.x-14,c.y+6,3.6,0,6.29); ctx.arc(c.x+17,c.y+8,3,0,6.29); ctx.fill();
   } else if (terr==="g"){
     // 蘆葦：高莖退到格子後方與兩側隨風搖，站進去的單位仍看得見上半身
-    var rsw = Math.sin(ambT(t||0)*.0016 + x*1.3 + y*1.7) * (G.weather==="leaves" ? 4.4 : 2.2);
+    var rsw = Math.sin(ambT(t||0)*.0021 + x*1.3 + y*1.7) * (G.weather==="leaves" ? 6.2 : 3.6);
     ctx.lineCap = "round";
     for (var rd=0; rd<7; rd++){
       var rx2 = c.x - 34 + rd*11 + (hash2(x*3+rd,y*7)-.5)*5;
@@ -1859,7 +1928,7 @@ function drawTileDecor(x,y,t){
     }
   } else if (terr==="m"){
     var mp = (hash2(x*13,y*17) + ambT(t||0)*.0006) % 1;   // 泥水窪反光漣漪
-    ctx.strokeStyle = "rgba(215,235,242,"+(.4*(1-mp))+")"; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = "rgba(215,235,242,"+(.55*(1-mp))+")"; ctx.lineWidth = 1.7;
     ctx.beginPath(); ctx.ellipse(c.x-8, c.y+3, 3+mp*11, 1.4+mp*4.4, 0, 0, 6.29); ctx.stroke();
   } else if (terr==="d"){
     ctx.fillStyle = shade(th.stone,.98);
@@ -1890,7 +1959,7 @@ function drawTileDecor(x,y,t){
     ctx.fillStyle = "rgba(110,150,72,.95)";
     ctx.beginPath(); ctx.arc(c.x-24,c.y+4,3.4,0,6.29); ctx.arc(c.x+18,c.y+8,2.8,0,6.29); ctx.fill();
   } else if (terr==="v"){
-    var vsw = Math.sin(ambT(t||0)*.0013 + x*1.6 + y)*1.2;
+    var vsw = Math.sin(ambT(t||0)*.0019 + x*1.6 + y)*2.2;
     ctx.fillStyle = "#3d5e31";
     [[-28,6,8],[28,8,7],[-18,-4,6]].forEach(function(vb){
       ctx.beginPath(); ctx.arc(c.x+vb[0]+vsw,c.y+vb[1],vb[2],0,6.29); ctx.fill();
@@ -2075,7 +2144,7 @@ function drawTileDecor(x,y,t){
         ctx.beginPath(); ctx.moveTo(sx+2.6,sy-5); ctx.lineTo(sx+2,sy+5); ctx.stroke();
       });
       // 掛旗：右前受光面垂下紅布金邊，布角隨風微擺
-      var bw2 = Math.sin(ambT(t||0)*.004 + x*1.7 + y*2.3)*1.6;
+      var bw2 = Math.sin(ambT(t||0)*.005 + x*1.7 + y*2.3)*2.6;
       var bt0=lerpPt(S,E,.52), bt1=lerpPt(S,E,.86);
       bt0=[bt0[0],bt0[1]+7]; bt1=[bt1[0],bt1[1]+7];
       var bb1=[bt1[0]-2+bw2,bt1[1]+19], bb0=[bt0[0]-2+bw2*.6,bt0[1]+19];
@@ -2124,8 +2193,8 @@ function drawTileDecor(x,y,t){
       ctx.lineTo(poleTop[0],poleTop[1]); ctx.stroke();
       ctx.fillStyle = "#e8c578";
       ctx.beginPath(); ctx.arc(poleTop[0],poleTop[1]-2,2.6,0,6.29); ctx.fill();
-      var fw = Math.sin(ambT(t||0)*.007 + x*2.1 + y)*2.6;
-      var fw2 = Math.sin(ambT(t||0)*.007 + x*2.1 + y + 1.2)*3.4;
+      var fw = Math.sin(ambT(t||0)*.008 + x*2.1 + y)*3.6;
+      var fw2 = Math.sin(ambT(t||0)*.008 + x*2.1 + y + 1.2)*4.6;
       var tip=[poleTop[0]+27, poleTop[1]+6+fw2];
       ctx.beginPath();                              // 上折面（亮紅）
       ctx.moveTo(poleTop[0]+1,poleTop[1]+1);
@@ -2154,7 +2223,7 @@ function drawTileDecor(x,y,t){
     ctx.fillStyle = shade(th.stone,.92);
     ctx.beginPath(); ctx.ellipse(c.x-25,c.y-2,7.5,4.8,0,0,6.29); ctx.fill();
     ctx.strokeStyle = "rgba(34,32,22,.85)"; ctx.lineWidth = 2; ctx.stroke();
-    var psw = Math.sin(ambT(t||0)*.0014 + x*1.8 + y*1.2)*1;
+    var psw = Math.sin(ambT(t||0)*.002 + x*1.8 + y*1.2)*1.9;
     ctx.fillStyle = "#4d8040";
     ctx.beginPath(); ctx.arc(c.x-17+psw,c.y-6,6.4,0,6.29); ctx.fill();
     ctx.strokeStyle = "rgba(28,42,20,.9)"; ctx.lineWidth = 2.2; ctx.stroke();
@@ -3311,6 +3380,7 @@ function drawEffects(t){
   ctx.globalAlpha = 1;
 }
 function drawForeground(t){
+  t = ambT(t);   // 與其他環境動畫同一時間軸（減少動態時放慢而非靜止）
   // 前景只留柔和暗角與低霧（景深），不再一大片暗丘壓住棋盤
   var fg = ctx.createLinearGradient(0,520,0,640);
   fg.addColorStop(0,"rgba(12,12,8,0)"); fg.addColorStop(1,"rgba(12,12,8,.5)");
@@ -3319,16 +3389,16 @@ function drawForeground(t){
   for (var i=0;i<26;i++){
     var gx = (i%2 ? 8+hash2(i,71)*120 : 832+hash2(i,71)*120);
     var gy = 640 - hash2(i,73)*30;
-    var sway = Math.sin(t*.0016 + i)*3.4;
+    var sway = Math.sin(t*.0022 + i)*5;
     ctx.beginPath(); ctx.moveTo(gx,640);
     ctx.quadraticCurveTo(gx+sway*.4, gy+16, gx+sway, gy);
     ctx.stroke();
   }
   for (var f=0; f<4; f++){
-    var fx2 = ((hash2(f,91)*1100 + t*.01*(1+f*.3)) % 1240) - 140;
+    var fx2 = ((hash2(f,91)*1100 + t*.016*(1+f*.3)) % 1240) - 140;
     var fy2 = 486 + f*36 + Math.sin(t*.0006 + f*2.1)*8;
     var fogG = ctx.createRadialGradient(fx2,fy2,4,fx2,fy2,180);
-    fogG.addColorStop(0,"rgba(222,226,208,.10)");
+    fogG.addColorStop(0,"rgba(222,226,208,.15)");
     fogG.addColorStop(1,"rgba(222,226,208,0)");
     ctx.fillStyle = fogG;
     ctx.save(); ctx.translate(fx2,fy2); ctx.scale(1,.3); ctx.translate(-fx2,-fy2);
@@ -3338,7 +3408,7 @@ function drawForeground(t){
   ambient.forEach(function(a){
     var x = (a.x + t*a.s*.06) % 980 - 10;
     var y = a.y + Math.sin(t*.001 + a.ph)*12;
-    ctx.globalAlpha = .04 + .05*Math.abs(Math.sin(t*.0013+a.ph));
+    ctx.globalAlpha = .07 + .08*Math.abs(Math.sin(t*.0018+a.ph));
     ctx.fillStyle = "#ffe9b8";
     ctx.beginPath(); ctx.arc(x,y,a.r,0,6.29); ctx.fill();
   });
@@ -3353,13 +3423,13 @@ function drawCloudShadows(t){
   var dark = G.weather==="rain" ? 1.7 : G.weather==="sunny" ? .8 : 1;
   for (var i=0;i<3;i++){
     var rx = 200 + hash2(i,211)*80;
-    var cx = ((hash2(i,213)*1250 + at*(.011 + i*.0035)*spd) % 1350) - 195;
+    var cx = ((hash2(i,213)*1250 + at*(.017 + i*.005)*spd) % 1350) - 195;
     var cy = 190 + i*150 + Math.sin(at*.00021 + i*2.2)*26;
     ctx.save();
     ctx.translate(cx, cy); ctx.scale(1, .36);
     var cg = ctx.createRadialGradient(0,0,10,0,0,rx);
-    cg.addColorStop(0,"rgba(18,24,16,"+(.11*dark)+")");
-    cg.addColorStop(.65,"rgba(18,24,16,"+(.06*dark)+")");
+    cg.addColorStop(0,"rgba(18,24,16,"+(.16*dark)+")");
+    cg.addColorStop(.65,"rgba(18,24,16,"+(.09*dark)+")");
     cg.addColorStop(1,"rgba(18,24,16,0)");
     ctx.fillStyle = cg;
     ctx.beginPath(); ctx.arc(0,0,rx,0,6.29); ctx.fill();
@@ -3372,17 +3442,17 @@ function drawFallingLeaves(t){
   if (G.stage && G.stage.theme === "castle" && !windy) return;
   if (G.weather === "rain" || G.weather === "snow") return;
   var at = ambT(t);
-  var count = windy ? 42 : 15;
+  var count = windy ? 48 : 20;
   for (var i=0;i<count;i++){
-    var p = (hash2(i,223) + at*(windy?.00005:.000028)*(.75 + hash2(i,227)*.6)) % 1;
+    var p = (hash2(i,223) + at*(windy?.000075:.000045)*(.75 + hash2(i,227)*.6)) % 1;
     var lx = hash2(i,229)*1080 - p*(windy?320:150) + Math.sin(at*.0011 + i*1.9)*(windy?26:15);
     var ly = 40 + p*580;
-    var la = Math.sin(p*Math.PI)*(windy?.72:.5);
+    var la = Math.sin(p*Math.PI)*(windy?.85:.62);
     ctx.save();
     ctx.translate(lx, ly);
     ctx.rotate(Math.sin(at*.0016 + i*2.4)*.9);
     ctx.fillStyle = i%3===0 ? "rgba(216,194,106,"+la+")" : i%3===1 ? "rgba(150,180,96,"+la+")" : "rgba(206,140,74,"+la+")";
-    var ls = windy ? 1.35 : 1;
+    var ls = windy ? 1.7 : 1.3;
     ctx.fillRect(-2.6*ls,-1.4*ls,5.2*ls,2.8*ls);
     ctx.restore();
   }
@@ -3401,12 +3471,12 @@ function drawFogTiles(t){
     });
     if (d <= sight) continue;
     var h = heightAt(x,y), c = tileCenterH(x,y,h);
-    var a = Math.min(.09 + (d-sight)*.05, .24) * densF;
+    var a = Math.min(.13 + (d-sight)*.07, .32) * densF;
     diamond(c.x, c.y, TILE_W-1, TILE_H-1);
     ctx.fillStyle = "rgba(203,213,220,"+a+")";
     ctx.fill();
     // 格上漂移的霧團
-    var fx = c.x + Math.sin(at*.00035 + x*1.7 + y*2.3)*13;
+    var fx = c.x + Math.sin(at*.0005 + x*1.7 + y*2.3)*18;
     var fy = c.y - 7 + Math.cos(at*.00028 + x*2.1 + y)*3;
     var fg = ctx.createRadialGradient(fx,fy,2,fx,fy,42);
     fg.addColorStop(0,"rgba(222,230,235,"+(a*.7)+")");
@@ -3470,9 +3540,9 @@ function drawWeather(t){
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     for (var ry=0; ry<3; ry++){
-      var sway = Math.sin(at*.00022 + ry*2.1)*26;
+      var sway = Math.sin(at*.00035 + ry*2.1)*36;
       var rg = ctx.createLinearGradient(880,0,420,640);
-      rg.addColorStop(0,"rgba(255,216,150,.075)"); rg.addColorStop(1,"rgba(255,216,150,0)");
+      rg.addColorStop(0,"rgba(255,216,150,.115)"); rg.addColorStop(1,"rgba(255,216,150,0)");
       ctx.fillStyle = rg;
       ctx.beginPath();
       ctx.moveTo(760+ry*86+sway, -10); ctx.lineTo(838+ry*86+sway, -10);
@@ -3481,28 +3551,28 @@ function drawWeather(t){
     }
     ctx.restore();
   } else if (w === "rain"){
-    ctx.strokeStyle = "rgba(190,216,232,.34)"; ctx.lineWidth = 1.5; ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(196,224,240,.52)"; ctx.lineWidth = 2.1; ctx.lineCap = "round";
     ctx.beginPath();
-    for (var i=0;i<95;i++){
-      var px = ((hash2(i,301)*1120 - at*.24) % 1120 + 1120) % 1120 - 80;
-      var py = ((hash2(i,307)*720 + at*.62*(0.8+hash2(i,311)*.45)) % 720 + 720) % 720 - 40;
-      var len = 11 + hash2(i,313)*8;
+    for (var i=0;i<115;i++){
+      var px = ((hash2(i,301)*1120 - at*.3) % 1120 + 1120) % 1120 - 80;
+      var py = ((hash2(i,307)*720 + at*.78*(0.8+hash2(i,311)*.45)) % 720 + 720) % 720 - 40;
+      var len = 14 + hash2(i,313)*10;
       ctx.moveTo(px, py); ctx.lineTo(px - len*.24, py + len);
     }
     ctx.stroke();
   } else if (w === "snow"){
-    for (var j=0;j<75;j++){
-      var sx = ((hash2(j,401)*1040 - at*.028) % 1040 + 1040) % 1040 - 40
-        + Math.sin(at*.0012 + j*1.7)*13;
-      var sy = ((hash2(j,409)*700 + at*.075*(0.7+hash2(j,419)*.6)) % 700 + 700) % 700 - 30;
-      var sr = 1.4 + hash2(j,421)*2.4;
-      ctx.fillStyle = "rgba(244,248,252,"+(.5+hash2(j,431)*.4)+")";
+    for (var j=0;j<90;j++){
+      var sx = ((hash2(j,401)*1040 - at*.04) % 1040 + 1040) % 1040 - 40
+        + Math.sin(at*.0016 + j*1.7)*16;
+      var sy = ((hash2(j,409)*700 + at*.115*(0.7+hash2(j,419)*.6)) % 700 + 700) % 700 - 30;
+      var sr = 1.9 + hash2(j,421)*3;
+      ctx.fillStyle = "rgba(244,248,252,"+(.65+hash2(j,431)*.35)+")";
       ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 6.29); ctx.fill();
     }
   } else if (w === "fog"){
-    var densA = G.fogDensity==="thick" ? .07 : G.fogDensity==="thin" ? .05 : .025;
+    var densA = G.fogDensity==="thick" ? .115 : G.fogDensity==="thin" ? .085 : .045;
     for (var f=0; f<6; f++){
-      var fx2 = ((hash2(f,501)*1250 + at*(.013+f*.003)) % 1400 + 1400) % 1400 - 220;
+      var fx2 = ((hash2(f,501)*1250 + at*(.02+f*.0045)) % 1400 + 1400) % 1400 - 220;
       var fy2 = 70 + f*98 + Math.sin(at*.0004 + f*2.2)*15;
       var fr = 210 + hash2(f,503)*130;
       var fg2 = ctx.createRadialGradient(fx2,fy2,6,fx2,fy2,fr);
@@ -3599,7 +3669,7 @@ function drawAimArc(att, target, t, col, strong){
     ctx.strokeStyle = "rgba(" + col + "," + (strong ? .95 : .4) + ")";
     ctx.lineWidth = strong ? 3.2 : 2;
     ctx.setLineDash([8, 6]);
-    ctx.lineDashOffset = REDUCED_MOTION ? 0 : -(t * .03 % 14);
+    ctx.lineDashOffset = -(ambClock * .03 % 14);
     ctx.beginPath(); ctx.ellipse(cc.x, cy, rx, ry, 0, 0, 6.29); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = "rgba(" + col + ",1)";
@@ -3618,7 +3688,7 @@ function drawAimArc(att, target, t, col, strong){
   function strokeArc(width, style, dash){
     ctx.strokeStyle = style; ctx.lineWidth = width;
     ctx.setLineDash(dash || []);
-    if (dash) ctx.lineDashOffset = REDUCED_MOTION ? 0 : -(t * .045 % 16);
+    if (dash) ctx.lineDashOffset = -(ambClock * .045 % 16);
     ctx.beginPath();
     for (var i = 0; i <= 30; i++){
       var q = arcPt(i / 30);
@@ -3635,7 +3705,7 @@ function drawAimArc(att, target, t, col, strong){
     strokeArc(1.5, "rgba(255,250,238,.92)", [10, 6]);
     // 朝目標流動的光點
     for (var d = 0; d < 3; d++){
-      var dp = REDUCED_MOTION ? .25 + d * .25 : (t * .00042 + d / 3) % 1;
+      var dp = (ambClock * .00042 + d / 3) % 1;
       var dq = arcPt(dp);
       ctx.fillStyle = "rgba(255,246,224," + (.25 + .75 * Math.sin(dp * Math.PI)) + ")";
       ctx.shadowColor = "rgba(" + col + ",.95)"; ctx.shadowBlur = 8;
@@ -4039,6 +4109,7 @@ function mainLoop(ts){
   while (accMs >= STEP_MS && guard < 5){ updateEffects(); accMs -= STEP_MS; guard++; }
   if (guard >= 5) accMs = 0;
   G.time = ts;
+  advanceAmbient(ts);
   camAutoFocus();
   updateCam();
   drawScene(ts);
@@ -4056,7 +4127,7 @@ function fitMiniCanvas(cv, g, t){
   var lw = +cv.dataset.lw, lh = +cv.dataset.lh;
   if (t - (+cv.dataset.fitT) > 400){   // 節流：尺寸檢查不用每幀讀 clientWidth 觸發版面計算
     cv.dataset.fitT = t;
-    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    var dpr = Math.min(CAM.on ? 2 : 3, window.devicePixelRatio || 1);
     var tw = Math.max(1, Math.round((cv.clientWidth || lw) * dpr));
     var th = Math.max(1, Math.round((cv.clientHeight || lh) * dpr));
     if (cv.width !== tw || cv.height !== th){ cv.width = tw; cv.height = th; }
@@ -4065,7 +4136,10 @@ function fitMiniCanvas(cv, g, t){
   g.setTransform(+(cv.dataset.sx || 1), 0, 0, +(cv.dataset.sy || 1), 0, 0);
   return { w:lw, h:lh };
 }
+var lastMiniT = 0;
 function drawMiniCanvases(t){
+  if (t - lastMiniT < 33) return;   // 小頭像 30fps 足夠，省手機算力給棋盤動畫
+  lastMiniT = t;
   var list = document.querySelectorAll("canvas[data-anim-unit], canvas[data-anim-party]");
   for (var i=0;i<list.length;i++){
     var cv = list[i], g = cv.getContext("2d");

@@ -460,6 +460,39 @@
   .help-sec p{ margin:0; } .help-sec ul{ margin:0; padding-left:1.25em; }
   .help-sec b{ color:var(--gold2); }
   .modal .close-row{ text-align:center; margin-top:20px; }
+  /* 升級選技能彈窗：學新技能／升級現有技能，玩家自己選，不自動決定 */
+  #levelUpModal{ z-index:60; background:rgba(10,7,4,.82); }
+  #levelUpModal .sheet{ width:min(680px,100%); text-align:center; }
+  .lu-head{ font-family:"Noto Serif TC",serif; font-weight:900; font-size:1.5rem; color:var(--gold2); letter-spacing:.1em; }
+  .lu-sub{ color:var(--muted); margin:6px 0 4px; line-height:1.65; font-size:.94rem; }
+  .lu-sub b{ color:var(--gold2); }
+  .lu-sec{ text-align:left; margin-top:14px; }
+  .lu-sec h4{ margin:0 0 8px; color:var(--gold); font-size:.9rem; letter-spacing:.16em; }
+  .lu-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:9px; }
+  .lu-card{
+    text-align:left; min-height:0; padding:11px 13px; border-radius:13px; line-height:1.55;
+    background:rgba(196,154,255,.09); border:1px solid rgba(196,154,255,.4); color:var(--ink);
+  }
+  .lu-card.up{ background:rgba(232,197,120,.1); border-color:rgba(232,197,120,.45); }
+  .lu-card .lu-name{ font-weight:900; font-size:1.02rem; color:#fff; }
+  .lu-card .lu-tag{ float:right; font-size:.74rem; font-weight:900; color:var(--blue); }
+  .lu-card .lu-desc{ display:block; margin-top:3px; font-size:.86rem; color:#e0d4b8; font-weight:500; }
+  .lu-card .lu-next{ display:block; margin-top:5px; font-size:.82rem; color:var(--gold2); font-weight:700; }
+  .lu-back{ margin-top:14px; }
+  @media (max-width:560px){ .lu-grid{ grid-template-columns:1fr; } .lu-head{ font-size:1.3rem; } }
+  /* 編隊卡技能攜帶列：從已學會技能選 2 個帶上場 */
+  .formation-card .fc-main{
+    display:block; width:100%; min-height:0; padding:0; border:0; background:none; color:inherit;
+    font:inherit; text-align:center; border-radius:0;
+  }
+  .fc-skills{ display:flex; gap:6px; margin-top:8px; }
+  .fc-skill{
+    flex:1; min-height:34px; padding:4px 6px; border-radius:9px; font-size:.8rem; line-height:1.3;
+    background:rgba(196,154,255,.12); border:1px solid rgba(196,154,255,.45); color:var(--ink);
+  }
+  .fc-skill small{ display:block; font-size:.66rem; color:var(--muted); font-weight:600; }
+  .fc-skill:disabled{ opacity:.75; cursor:default; }
+  .fc-skill.empty{ background:rgba(255,255,255,.04); border-style:dashed; border-color:rgba(255,255,255,.25); color:var(--muted); }
   @media (max-width:920px){
     .overlay{ position:fixed; inset:0; z-index:40; padding:12px; align-items:flex-start; }
     .sheet{ margin:auto; max-height:calc(100dvh - 24px); }
@@ -915,7 +948,12 @@
       </section>
     </aside>
   </div>
-  <footer class="game-credit">作者：賽喵喵 · Threads <a href="https://www.threads.com/@jojomana520" target="_blank" rel="noopener noreferrer">@jojomana520</a> · 賽喵喵之蒼輝戰記（SaiMiaoMiao: Azure Radiance Chronicle）v1.0.1 — 原創致敬作品：玩法靈感來自《三角戰略》（Triangle Strategy）</footer>
+  <footer class="game-credit">作者：賽喵喵 · Threads <a href="https://www.threads.com/@jojomana520" target="_blank" rel="noopener noreferrer">@jojomana520</a> · 賽喵喵之蒼輝戰記（SaiMiaoMiao: Azure Radiance Chronicle）v1.0.2 — 原創致敬作品：玩法靈感來自《三角戰略》（Triangle Strategy）</footer>
+</div>
+
+<!-- 升級選技能彈窗（學新技能／升級技能／替換攜帶） -->
+<div class="modal hidden" id="levelUpModal" role="dialog" aria-modal="true" aria-label="升級選擇技能">
+  <div class="sheet" id="levelUpSheet"></div>
 </div>
 
 <!-- help modal -->
@@ -928,7 +966,7 @@
     </div>
     <div class="help-sec">
       <h4>回合流程</h4>
-      <p>依<b>速度</b>決定全員行動順序（底部頭像列由左至右）。輪到我方單位時，畫面邊緣會出現<b>指令選單</b>：移動／攻擊／技能／道具／待機／結束回合。選移動後選單會縮到畫面頂部，直接點<b>藍色格子</b>，再確認攻擊／技能／待機；攻擊範圍是<b>紫色格子</b>，選目標時會出現<b>拋物線指引</b>連到鎖定的目標（攻擊紅、技能金、治療綠），克制時跳出 <b>Weak!</b>。滑鼠、觸控都能點；鍵盤 <b>↑↓</b> 選擇、<b>Enter（A）</b>確認、<b>Y</b> 看單位詳細、<b>Esc（B）</b>返回。道具每章傷藥×3、魔力藥×2，使用後結束回合。<b>手機操作</b>：指令在畫面下方（橫向時在右側），棋盤會自動聚焦行動單位；可<b>拖曳</b>平移棋盤、<b>雙指</b>縮放，或用棋盤左側的 ＋／－／⌂ 按鈕調整視角。</p>
+      <p>依<b>速度</b>決定全員行動順序（底部頭像列由左至右）。輪到我方單位時，畫面邊緣會出現<b>指令選單</b>：移動／攻擊／技能／道具／待機／結束回合。選移動後選單會縮到畫面頂部，直接點<b>藍色格子</b>，再確認攻擊／技能／待機；攻擊範圍是<b>紫色格子</b>，選目標時會出現<b>拋物線指引</b>連到鎖定的目標（攻擊紅、技能金、治療綠），克制時跳出 <b>Weak!</b>。滑鼠、觸控都能點；鍵盤 <b>↑↓</b> 選擇、<b>Enter（A）</b>確認、<b>Y</b> 看單位詳細、<b>Esc（B）</b>返回。道具每章傷藥×3、魔力藥×3，使用後結束回合。<b>待機就是休息</b>：選好面向結束回合時額外回復 <b>TP +1</b>；「結束回合」則不回 TP。<b>手機操作</b>：指令在畫面下方（橫向時在右側），棋盤會自動聚焦行動單位；可<b>拖曳</b>平移棋盤、<b>雙指</b>縮放，或用棋盤左側的 ＋／－／⌂ 按鈕調整視角。</p>
     </div>
     <div class="help-sec">
       <h4>職業克制</h4>
@@ -960,11 +998,17 @@
     </div>
     <div class="help-sec">
       <h4>TP 與技能</h4>
-      <p>每名單位持有 <b>TP</b>（上限 5），自己回合開始時 +1。技能消耗 TP 施放：劍士連環斬、槍兵貫穿突刺、斧戰士旋風斬、弓箭手狙擊、法師火球術、僧侶群體治癒、重劍士裂地斬、弩手貫穿弩箭、盜賊影襲。攻擊、擊殺與治療可獲得經驗並升級，能力會保留到下一章。</p>
+      <p>每名單位持有 <b>TP</b>（上限 5、開局 2），自己回合開始時 +1，所以第一回合有 3 點。棋盤上每個人頭上都有兩條：<b>綠色是 HP、下面藍色是 TP</b>（一格 1 點，集滿 5 點變亮青色），一眼就看得出誰能放技能。<b>技能消耗 TP 3～5 點</b>（強力技能要集滿 5 點），放完之後 TP 幾乎見底，<b>不能每回合都放技能</b>——要留給關鍵時刻，或先用普通攻擊周旋、慢慢集氣。每個職業有 <b>3 個技能</b>可學（例如劍士：連環斬、破軍斬、劍氣），但每人<b>最多同時帶 2 個技能</b>上場。</p>
+      <p><b>TP 怎麼補充</b>：① 每回合開始自動 +1；② 選擇<b>待機（休息）</b>並選好面向結束回合，額外 <b>TP +1</b>（放棄這一回合的攻擊換取更快集滿技能）；③ 道具<b>魔力藥</b>一次補 <b>TP +3</b>（每章 3 瓶，使用後結束回合）。直接按「結束回合」不會回 TP。敵人的技能消耗也一樣提高、每回合開始 +1；沃爾夫例外，他每回合 TP +2。</p>
+      <p><b>升級時會跳出選擇，由你決定</b>：<b>學一個新技能</b>，或是<b>升級自己帶著的技能</b>（每升一級傷害／治療效果約 +15%，最高 Lv5）。學新技能時若已經帶滿 2 個，要選一個舊技能<b>替換掉</b>（舊技能仍保留在已學會清單裡），也可以不學、改選升級技能。攻擊、擊殺與治療可獲得經驗並升級，能力與技能都會保留到下一章。</p>
+      <p><b>上戰場前可以替換攜帶技能</b>：編隊畫面每張角色卡下方有兩個技能格，點一下就能換成其他已學會的技能，選好 2 個帶上場；進戰鬥後就固定，不能再換。</p>
+      <p><b>每個技能都有專屬特效</b>，一眼就能分辨：連環斬金色劍光、破軍斬十字重斬、劍氣青色月牙氣刃、貫穿突刺冰藍穿透線、龍牙突赤橙十字、橫掃槍藍色旋掃、旋風斬橙色旋轉刀光、崩山斧裂地、血怒斬血紅劍光、狙擊金箭加瞄準圈、箭雨五箭齊落、致命一箭暗紅箭、火球術火焰、冰錐術冰晶、雷霆閃電、群體治癒綠光、聖光治癒金光、神聖新星金色放射、裂地斬銀灰裂地、震地波地面震波、獸王咆哮音波環、貫穿弩箭青色穿透弩箭、爆裂弩箭爆炸火焰、狙殺弩紅色瞄準弩箭、影襲紫色殘影、割喉深紅劍光、疾風步青綠風痕；沃爾夫的黑鐵旋風斬是暗紅大旋風，黑鐵軍魂補血是暗紅血光。</p>
+      <p><b>敵人會隨我方等級變強</b>：每章敵人的等級與數值依<b>出擊隊伍的平均等級</b>調整（編隊畫面會顯示敵方等級）。我方練得越高等，敵人血量、攻擊、防禦也跟著提高，不會因為練等就變太簡單——升級選的技能與站位戰術才是拉開差距的關鍵。</p>
     </div>
     <div class="help-sec">
       <h4>敵方行動</h4>
       <p>每一章的敵人打法都不同。<b>第一章</b>帝國軍正面進攻，直撲最近的我方單位，不太講究站位；<b>第二章</b>遺跡伏兵會用戰術——盜賊繞到側面或背後突襲弓手與弩手、法師和弓兵拉開距離、僧侶優先補血；<b>第三章</b>近衛軍互相配合，會集火殘血的隊員、包圍落單者，僧侶與近衛還會保護黑鐵將軍沃爾夫。</p>
+      <p><b>黑鐵將軍沃爾夫</b>是真正的頭目：血量、攻擊與防禦都遠高於一般敵人，集火也要打好幾輪，宮廷僧侶還會優先補他。他的頭目技<b>黑鐵旋風斬</b>（TP 4）以 115% 傷害橫掃所有相鄰隊員，而且他 TP 回得比別人快（每回合 +2），約每兩回合就能再放一次——不要多人貼身圍他，用劍士與重劍士克制他、弩手貫穿破甲、法師打魔防，並先處理補血的僧侶。他還有補血頭目技<b>黑鐵軍魂</b>（TP 5，要集滿才放得出來）：<b>HP 掉到 60% 以下時會幫自己補血</b>（回復 18% HP，暗紅血光），<b>相鄰的近衛也會一起回復</b> 10% HP，每場最多施放 3 次——想速殺他，要留爆發在他補血前一口氣打穿，或先清掉他身邊的近衛與僧侶，別讓他邊打邊補拖長戰局。他 <b>HP 半以下會怒髮衝冠</b>（攻擊 +3、速度 +1），殘血階段最危險，留好技能與傷藥一口氣收尾。</p>
     </div>
     <div class="help-sec">
       <h4>二周目</h4>
@@ -985,25 +1029,211 @@ var COLS = 10, ROWS = 8;
 var TILE_W = 92, TILE_H = 46, ELEV = 13, OX = 480, OY = 116;
 
 var CLASSES = {
-  sword:  { name:"劍士",   glyph:"劍", color:"#e8c578", hp:38, atk:19, def:8,  mag:4,  res:6,  spd:8, move:4, hit:92, range:[1,1], crit:0,
-            skill:{ name:"連環斬", cost:2, desc:"以 70% 傷害連續攻擊兩次，不會被反擊。" } },
-  lance:  { name:"槍兵",   glyph:"槍", color:"#5b93e6", hp:40, atk:18, def:9,  mag:3,  res:5,  spd:6, move:4, hit:90, range:[1,1], crit:0,
-            skill:{ name:"貫穿突刺", cost:2, desc:"攻擊 1–2 格外的敵人，無視一半防禦。" } },
-  axe:    { name:"斧戰士", glyph:"斧", color:"#e07a4a", hp:44, atk:22, def:7,  mag:2,  res:4,  spd:5, move:4, hit:80, range:[1,1], crit:8,
-            skill:{ name:"旋風斬", cost:3, desc:"以 85% 傷害橫掃所有相鄰敵人。" } },
-  archer: { name:"弓箭手", glyph:"弓", color:"#7fc96b", hp:30, atk:18, def:5,  mag:4,  res:6,  spd:9, move:4, hit:95, range:[2,3], crit:8,
-            skill:{ name:"狙擊", cost:2, desc:"射程 2–4 格，傷害 125%，命中與暴擊大幅提升。" } },
-  mage:   { name:"法師",   glyph:"法", color:"#b388ff", hp:28, atk:6,  def:4,  mag:21, res:9,  spd:6, move:4, hit:90, range:[1,2], crit:0, magic:true,
-            skill:{ name:"火球術", cost:3, desc:"轟擊 1–2 格外的敵人，爆炸波及相鄰敵人（70% 傷害）。" } },
-  cleric: { name:"僧侶",   glyph:"僧", color:"#f2e3b3", hp:30, atk:5,  def:5,  mag:18, res:10, spd:7, move:4, hit:90, range:[0,2], crit:0, healer:true,
-            skill:{ name:"群體治癒", cost:3, desc:"回復自身與 2 格內所有友軍的 HP（治療量 75%）。" } },
-  greatsword: { name:"重劍士", glyph:"重", color:"#aeb9c4", hp:46, atk:23, def:9, mag:2, res:5, spd:5, move:4, hit:88, range:[1,1], crit:5,
-            skill:{ name:"裂地斬", cost:3, desc:"獸族之力灌注大劍，以 140% 傷害重斬敵人，暴擊 +20，不會被反擊。" } },
-  crossbow: { name:"弩手", glyph:"弩", color:"#9bc46b", hp:32, atk:20, def:6, mag:2, res:5, spd:7, move:4, hit:92, range:[2,3], crit:10,
-            skill:{ name:"貫穿弩箭", cost:3, desc:"射程 2–4 格的重弩貫穿射擊，傷害 130%，無視一半防禦，不會被反擊。" } },
-  thief:  { name:"盜賊",   glyph:"盜", color:"#c45a5a", hp:34, atk:19, def:6,  mag:3,  res:6,  spd:10, move:5, hit:94, range:[1,1], crit:15,
-            skill:{ name:"影襲", cost:2, desc:"雙短匕以 75% 傷害連擊兩次，暴擊 +25，不會被反擊。" } }
+  sword:  { name:"劍士",   glyph:"劍", color:"#e8c578", hp:38, atk:19, def:8,  mag:4,  res:6,  spd:8, move:4, hit:92, range:[1,1], crit:0 },
+  lance:  { name:"槍兵",   glyph:"槍", color:"#5b93e6", hp:40, atk:18, def:9,  mag:3,  res:5,  spd:6, move:4, hit:90, range:[1,1], crit:0 },
+  axe:    { name:"斧戰士", glyph:"斧", color:"#e07a4a", hp:44, atk:22, def:7,  mag:2,  res:4,  spd:5, move:4, hit:80, range:[1,1], crit:8 },
+  archer: { name:"弓箭手", glyph:"弓", color:"#7fc96b", hp:30, atk:18, def:5,  mag:4,  res:6,  spd:9, move:4, hit:95, range:[2,3], crit:8 },
+  mage:   { name:"法師",   glyph:"法", color:"#b388ff", hp:28, atk:6,  def:4,  mag:21, res:9,  spd:6, move:4, hit:90, range:[1,2], crit:0, magic:true },
+  cleric: { name:"僧侶",   glyph:"僧", color:"#f2e3b3", hp:30, atk:5,  def:5,  mag:18, res:10, spd:7, move:4, hit:90, range:[0,2], crit:0, healer:true },
+  greatsword: { name:"重劍士", glyph:"重", color:"#aeb9c4", hp:46, atk:23, def:9, mag:2, res:5, spd:5, move:4, hit:88, range:[1,1], crit:5 },
+  crossbow: { name:"弩手", glyph:"弩", color:"#9bc46b", hp:32, atk:20, def:6, mag:2, res:5, spd:7, move:4, hit:92, range:[2,3], crit:10 },
+  thief:  { name:"盜賊",   glyph:"盜", color:"#c45a5a", hp:34, atk:19, def:6,  mag:3,  res:6,  spd:10, move:5, hit:94, range:[1,1], crit:15 }
 };
+/* 全員血量倍率（chang 定：所有人物和敵人血量都增加，戰鬥不要太快打完、
+   不要一輪集火就收掉人）：我方九名隊友與全部敵人的血量都 ×1.55，
+   傷害不變，戰鬥節奏明顯拉長。沃爾夫另外定為 150（見 makeUnit）。
+   治療量與傷藥也同步上調（healAmount／ITEMS.potion），補血才有感。 */
+var HP_SCALE = 1.55;
+function maxHpFor(cls, bonusHp){ return Math.round((CLASSES[cls].hp + (bonusHp || 0)) * HP_SCALE); }
+/* 技能庫：每職業 3 個技能（第一個是初始技能），升級時由玩家選學新技能
+   或升級帶著的技能（最高 Lv5，每級傷害／治療約 +15%）。每人最多同時
+   帶 2 個上場（SKILL_CARRY_MAX），編隊畫面可從已學會技能裡替換攜帶，
+   進戰鬥後固定。TP 經濟（chang 定：技能不能每回合放，要規劃）：
+   上限 5、開局 2、自己回合開始 +1（第一回合 3），技能消耗 3～5，
+   放完要等幾回合自然回復；選擇待機休息額外 +1（chooseFacing），
+   或用魔力藥一次補 3（每章 3 瓶），「結束回合」則不回 TP。
+   kind：single 單體／splash 單體＋濺射／aoe 相鄰全體／
+   groupHeal 群體治癒／healAlly 單體治療／self 自身強化。 */
+var SKILL_MAX_LV = 5, SKILL_CARRY_MAX = 2;
+function pctText(x){ return Math.round(x*100) + "%"; }
+function multAt(def, lv){ return def.mult * (1 + .15*(lv-1)); }
+function splashAt(def, lv){ return def.splash * (1 + .15*(lv-1)); }
+function healMultAt(def, lv){ return def.healMult + .15*(lv-1); }
+/* 自身強化技能也隨等級變強：增益依 buffPerLv 提高、回復比例每級 +3% */
+function buffAt(def, lv){
+  var out = {};
+  Object.keys(def.buff || {}).forEach(function(k){
+    out[k] = def.buff[k] + ((def.buffPerLv && def.buffPerLv[k]) || 0) * (lv-1);
+  });
+  return out;
+}
+function healPctAt(def, lv){ return (def.healPct || 0) + .03*(lv-1); }
+var SKILLS = {
+  lianhuan:{ cls:"sword", name:"連環斬", cost:3, kind:"single", range:[1,1], mult:.7, hits:2,
+    desc:function(lv){ return "以 " + pctText(multAt(this,lv)) + " 傷害連續攻擊兩次，不會被反擊。"; } },
+  pojun:{ cls:"sword", name:"破軍斬", cost:4, kind:"single", range:[1,1], mult:1.45, critBonus:10,
+    desc:function(lv){ return "蓄力重斬，以 " + pctText(multAt(this,lv)) + " 傷害攻擊一名敵人，暴擊 +10，不會被反擊。"; } },
+  jianqi:{ cls:"sword", name:"劍氣", cost:3, kind:"single", range:[1,2], mult:1.05, hitBonus:10, fx:"magic",
+    desc:function(lv){ return "揮出劍氣攻擊 1–2 格外的敵人，傷害 " + pctText(multAt(this,lv)) + "、命中 +10，不會被反擊。"; } },
+  guanchuan:{ cls:"lance", name:"貫穿突刺", cost:3, kind:"single", range:[1,2], mult:1.05, pierce:true,
+    desc:function(lv){ return "攻擊 1–2 格外的敵人，傷害 " + pctText(multAt(this,lv)) + "，無視一半防禦，不會被反擊。"; } },
+  longya:{ cls:"lance", name:"龍牙突", cost:4, kind:"single", range:[1,1], mult:1.5, pierce:true, critBonus:10,
+    desc:function(lv){ return "貼身貫穿重刺，傷害 " + pctText(multAt(this,lv)) + "，無視一半防禦、暴擊 +10，不會被反擊。"; } },
+  hengsao:{ cls:"lance", name:"橫掃槍", cost:4, kind:"aoe", mult:.8,
+    desc:function(lv){ return "長槍橫掃，以 " + pctText(multAt(this,lv)) + " 傷害攻擊所有相鄰敵人，不會被反擊。"; } },
+  xuanfeng:{ cls:"axe", name:"旋風斬", cost:4, kind:"aoe", mult:.85,
+    desc:function(lv){ return "以 " + pctText(multAt(this,lv)) + " 傷害橫掃所有相鄰敵人，不會被反擊。"; } },
+  bengshan:{ cls:"axe", name:"崩山斧", cost:4, kind:"single", range:[1,1], mult:1.55, hitBonus:-5, critBonus:15,
+    desc:function(lv){ return "開山裂石的一斧，傷害 " + pctText(multAt(this,lv)) + "、暴擊 +15，但命中 −5，不會被反擊。"; } },
+  xuenu:{ cls:"axe", name:"血怒斬", cost:3, kind:"single", range:[1,1], mult:1.15, drain:.5,
+    desc:function(lv){ return "以 " + pctText(multAt(this,lv)) + " 傷害攻擊一名敵人，並回復造成傷害一半的 HP，不會被反擊。"; } },
+  juji:{ cls:"archer", name:"狙擊", cost:3, kind:"single", range:[2,4], mult:1.25, hitBonus:15, critBonus:20, fx:"arrow",
+    desc:function(lv){ return "射程 2–4 格，傷害 " + pctText(multAt(this,lv)) + "，命中與暴擊大幅提升，不會被反擊。"; } },
+  jianyu:{ cls:"archer", name:"箭雨", cost:4, kind:"splash", range:[2,3], mult:.95, splash:.6, fx:"arrow",
+    desc:function(lv){ return "射程 2–3 格，傷害 " + pctText(multAt(this,lv)) + "，箭雨波及目標相鄰敵人（" + pctText(splashAt(this,lv)) + " 傷害），不會被反擊。"; } },
+  zhiming:{ cls:"archer", name:"致命一箭", cost:4, kind:"single", range:[2,4], mult:1.5, hitBonus:5, critBonus:25, fx:"arrow",
+    desc:function(lv){ return "射程 2–4 格的致命一箭，傷害 " + pctText(multAt(this,lv)) + "、暴擊 +25，不會被反擊。"; } },
+  fireball:{ cls:"mage", name:"火球術", cost:4, kind:"splash", range:[1,2], mult:1.15, splash:.7, fx:"fire", magic:true,
+    desc:function(lv){ return "轟擊 1–2 格外的敵人，傷害 " + pctText(multAt(this,lv)) + "，爆炸波及相鄰敵人（" + pctText(splashAt(this,lv)) + " 傷害），不會被反擊。"; } },
+  bingzhui:{ cls:"mage", name:"冰錐術", cost:3, kind:"single", range:[1,3], mult:1.1, hitBonus:10, fx:"magic", magic:true,
+    desc:function(lv){ return "射程 1–3 格的冰錐，傷害 " + pctText(multAt(this,lv)) + "、命中 +10，不會被反擊。"; } },
+  leiting:{ cls:"mage", name:"雷霆", cost:5, kind:"splash", range:[1,2], mult:1.35, splash:.8, fx:"magic", magic:true,
+    desc:function(lv){ return "召喚雷霆轟擊 1–2 格外的敵人，傷害 " + pctText(multAt(this,lv)) + "，波及相鄰敵人（" + pctText(splashAt(this,lv)) + " 傷害），不會被反擊。"; } },
+  groupHeal:{ cls:"cleric", name:"群體治癒", cost:4, kind:"groupHeal", healMult:.75,
+    desc:function(lv){ return "回復自身與 2 格內所有友軍的 HP（治療量 " + pctText(healMultAt(this,lv)) + "）。"; } },
+  shengguang:{ cls:"cleric", name:"聖光治癒", cost:3, kind:"healAlly", range:[0,3], healMult:1.6,
+    desc:function(lv){ return "以聖光大量回復一名 3 格內友軍的 HP（治療量 " + pctText(healMultAt(this,lv)) + "）。"; } },
+  shengxing:{ cls:"cleric", name:"神聖新星", cost:4, kind:"aoe", mult:1.0, magic:true, fxColor:"255,236,180",
+    desc:function(lv){ return "聖光爆發，以魔攻 " + pctText(multAt(this,lv)) + " 傷害攻擊所有相鄰敵人，不會被反擊。"; } },
+  liedi:{ cls:"greatsword", name:"裂地斬", cost:4, kind:"single", range:[1,1], mult:1.4, critBonus:20,
+    desc:function(lv){ return "獸族之力灌注大劍，以 " + pctText(multAt(this,lv)) + " 傷害重斬敵人，暴擊 +20，不會被反擊。"; } },
+  zhendi:{ cls:"greatsword", name:"震地波", cost:4, kind:"aoe", mult:.95,
+    desc:function(lv){ return "大劍砸地，以 " + pctText(multAt(this,lv)) + " 傷害震擊所有相鄰敵人，不會被反擊。"; } },
+  shouwang:{ cls:"greatsword", name:"獸王咆哮", cost:3, kind:"self", buff:{ atk:3, def:2 }, buffPerLv:{ atk:1, def:1 }, healPct:.12,
+    desc:function(lv){ var b = buffAt(this, lv);
+      return "本場戰鬥攻擊 +" + b.atk + "、防禦 +" + b.def + "（只生效一次），並回復自身 " +
+        Math.round(healPctAt(this, lv)*100) + "% HP。"; } },
+  guanchuanNu:{ cls:"crossbow", name:"貫穿弩箭", cost:4, kind:"single", range:[2,4], mult:1.3, pierce:true, hitBonus:5, fx:"arrow",
+    desc:function(lv){ return "射程 2–4 格的重弩貫穿射擊，傷害 " + pctText(multAt(this,lv)) + "，無視一半防禦，不會被反擊。"; } },
+  baolie:{ cls:"crossbow", name:"爆裂弩箭", cost:4, kind:"splash", range:[2,3], mult:1.1, splash:.6, fx:"arrow",
+    desc:function(lv){ return "射程 2–3 格，傷害 " + pctText(multAt(this,lv)) + "，爆裂波及目標相鄰敵人（" + pctText(splashAt(this,lv)) + " 傷害），不會被反擊。"; } },
+  jusha:{ cls:"crossbow", name:"狙殺弩", cost:3, kind:"single", range:[3,5], mult:1.35, critBonus:15, fx:"arrow",
+    desc:function(lv){ return "射程 3–5 格的超遠狙殺，傷害 " + pctText(multAt(this,lv)) + "、暴擊 +15，不會被反擊。"; } },
+  yingxi:{ cls:"thief", name:"影襲", cost:3, kind:"single", range:[1,1], mult:.75, hits:2, critBonus:25,
+    desc:function(lv){ return "雙短匕以 " + pctText(multAt(this,lv)) + " 傷害連擊兩次，暴擊 +25，不會被反擊。"; } },
+  gehou:{ cls:"thief", name:"割喉", cost:4, kind:"single", range:[1,1], mult:1.45, critBonus:30,
+    desc:function(lv){ return "直取要害，傷害 " + pctText(multAt(this,lv)) + "、暴擊 +30，不會被反擊。"; } },
+  jifeng:{ cls:"thief", name:"疾風步", cost:3, kind:"self", buff:{ spd:2, move:1 }, buffPerLv:{ spd:1 }, healPct:.12,
+    desc:function(lv){ var b = buffAt(this, lv);
+      return "本場戰鬥速度 +" + b.spd + "、移動 +" + b.move + "（只生效一次），並回復自身 " +
+        Math.round(healPctAt(this, lv)*100) + "% HP。"; } },
+  /* 第三章頭目黑鐵將軍沃爾夫專屬技能（一般斧戰士旋風斬 85%）：
+     115% 橫掃相鄰全體、命中與暴擊提升，消耗 TP 4；沃爾夫每回合
+     TP +2（一般 +1），約每兩回合就能再放一次，貼身圍毆他要付出代價。半血後怒髮衝冠
+     攻擊 +3、速度 +1（見 applyDamage，只觸發一次）。 */
+  bossWhirl:{ cls:"boss", name:"黑鐵旋風斬", cost:4, kind:"aoe", mult:1.15, hitBonus:10, critBonus:10,
+    desc:function(){ return "頭目技：以 115% 傷害橫掃所有相鄰敵人，命中與暴擊提升，不會被反擊。沃爾夫每回合 TP +2；HP 半以下時怒髮衝冠，攻擊 +3、速度 +1。"; } },
+  /* 沃爾夫第二個頭目技（chang 定：黑將軍有補血技能）：HP 掉到 60% 以下、
+     TP 足夠時 AI 優先施放，回復自身 18% HP、相鄰隊友各 10% HP，
+     每場最多 3 次（bossHealUses 計數），集火也要多打幾輪才收得掉。
+     TP 5 要集滿才放得出來、比旋風斬（TP 4）貴：逼他先把 TP 花在
+     旋風斬上，就能延後他的補血。 */
+  bossHeal:{ cls:"boss", name:"黑鐵軍魂", cost:5, kind:"bossHeal", healPct:.18, allyHealPct:.10,
+    trigger:.6, maxUses:3,
+    desc:function(){ return "頭目技・補血：HP 掉到 60% 以下時，沃爾夫會施放「黑鐵軍魂」，回復自身 18% HP，並回復相鄰隊友各 10% HP（每場最多 3 次）。想速殺他，要留爆發在他補血前一口氣打穿，或先清掉他身邊的近衛與僧侶。"; } }
+};
+/* 每個技能專屬特效（chang 定：所有技能特效不要共用同一套）。
+   col 主色（rgb 字串）、shape 命中形狀、extra 第二層形狀、ring 地面光環、
+   part 粒子 {n 數量,c 顏色,sp 速度,life,size,grav}、proj 投射物樣式
+   {style: arrow 箭／bolt 弩箭／rain 箭雨／wave 劍氣波／shard 冰錐／orb 法球,
+    arc 拋物線高度,dur 飛行毫秒,fletch 羽毛色,size 大小倍率}、
+   cast 施法魔法陣顏色、center 範圍技中心形狀、aim 先在目標上出現瞄準圈、
+   shake 命中震屏、heal 治療光柱／粒子／跳字顏色。普通攻擊維持職業特效。 */
+var SKILL_FX = {
+  lianhuan:{ col:"255,214,120", shape:"sword", scale:.92, part:{ n:10, c:"#ffd98a", sp:2.4, life:22, size:2.6, grav:.1 } },
+  pojun:{ col:"255,242,205", shape:"cross", scale:1.32, ring:true, shake:5, part:{ n:22, c:"#fff0c8", sp:3.2, life:28, size:3.1, grav:.12 } },
+  jianqi:{ col:"165,228,255", shape:"wave", scale:1.05, cast:"165,228,255",
+    proj:{ style:"wave", arc:14, dur:300 }, part:{ n:12, c:"#bfe9ff", sp:2.2, life:22, size:2.6, grav:.02 } },
+  guanchuan:{ col:"150,212,255", shape:"pierce", scale:1.05, part:{ n:12, c:"#a8dcff", sp:2.6, life:20, size:2.5, grav:.08 } },
+  longya:{ col:"255,122,88", shape:"cross", extra:"pierce", scale:1.18, shake:4, part:{ n:18, c:"#ff9a70", sp:3, life:26, size:3, grav:.12 } },
+  hengsao:{ col:"140,202,255", shape:"lance", scale:1, center:"spin", centerScale:1.08, part:{ n:10, c:"#a8d4ff", sp:2.4, life:20, size:2.5, grav:.08 } },
+  xuanfeng:{ col:"255,150,80", shape:"axe", scale:1.05, center:"spin", centerScale:1.12, part:{ n:12, c:"#ffb060", sp:2.6, life:22, size:2.8, grav:.1 } },
+  bengshan:{ col:"255,138,66", shape:"quake", scale:1.45, ring:true, shake:7, part:{ n:24, c:"rgba(226,190,150,.9)", sp:2.8, life:30, size:3.2, grav:.16 } },
+  xuenu:{ col:"255,62,74", shape:"sword", scale:1.08, part:{ n:16, c:"#ff5a68", sp:2.6, life:26, size:2.9, grav:.18 } },
+  juji:{ col:"255,216,130", shape:"burst", scale:1.1, aim:true,
+    proj:{ style:"arrow", arc:72, dur:420, fletch:"#ffd98a", size:1.05 }, part:{ n:12, c:"#ffd98a", sp:2.4, life:22, size:2.6, grav:.1 } },
+  jianyu:{ col:"190,232,150", shape:"rainfall", scale:1.1, splashShape:"rainfall",
+    proj:{ style:"rain", arc:64, dur:400, fletch:"#9fd08a", size:.92 }, part:{ n:10, c:"#cdeeb4", sp:2, life:20, size:2.4, grav:.14 } },
+  zhiming:{ col:"255,84,92", shape:"nova", scale:.95, aim:true,
+    proj:{ style:"arrow", arc:30, dur:270, fletch:"#c92a3a", size:1.18 }, part:{ n:16, c:"#ff7a82", sp:2.8, life:24, size:2.9, grav:.12 } },
+  fireball:{ col:"255,150,60", shape:"flame", scale:1.2, ring:true, splashShape:"flame", cast:"255,166,88",
+    proj:{ style:"orb", arc:30, dur:380, size:1.25 }, part:{ n:20, c:"#ffb060", sp:2.8, life:28, size:3.2, grav:-.04 } },
+  bingzhui:{ col:"165,232,255", shape:"shard", scale:1.1, cast:"165,232,255",
+    proj:{ style:"shard", arc:18, dur:300 }, part:{ n:16, c:"#c8f2ff", sp:2.4, life:26, size:2.7, grav:.06 } },
+  leiting:{ col:"255,224,110", shape:"bolt", scale:1.2, splashShape:"bolt", cast:"196,164,255", shake:5,
+    proj:{ style:"orb", arc:44, dur:340, size:1.05 }, part:{ n:18, c:"#ffe98a", sp:3, life:22, size:2.7, grav:.04 } },
+  groupHeal:{ col:"140,240,175", cast:"140,240,175",
+    heal:{ col:"168,240,190", floater:"#7fe0a8", part:"#9be8b0" } },
+  shengguang:{ col:"255,232,165", shape:"nova", scale:.9, cast:"255,232,165",
+    heal:{ col:"255,236,180", floater:"#ffe9a8", part:"#ffedb8" } },
+  shengxing:{ col:"255,240,195", shape:"pillar", scale:1.05, center:"nova", centerScale:1.35,
+    part:{ n:16, c:"#fff0c0", sp:2.4, life:26, size:2.8, grav:-.03 } },
+  liedi:{ col:"215,222,235", shape:"quake", extra:"cross", scale:1.12, ring:true, shake:5,
+    part:{ n:18, c:"rgba(210,205,190,.9)", sp:2.6, life:26, size:3, grav:.15 } },
+  zhendi:{ col:"222,178,112", shape:"burst", scale:1.05, center:"quake", centerScale:1.6,
+    part:{ n:14, c:"rgba(226,196,150,.9)", sp:2.4, life:24, size:2.9, grav:.14 } },
+  shouwang:{ col:"255,168,92", shape:"roar", scale:1.25, cast:"255,168,92", floater:"#ffb060",
+    part:{ n:18, c:"rgba(232,200,160,.9)", sp:2.6, life:26, size:3, grav:.1 } },
+  guanchuanNu:{ col:"150,225,235", shape:"pierce", scale:1.12,
+    proj:{ style:"bolt", arc:16, dur:250, fletch:"#7fd4de", size:1.05 }, part:{ n:12, c:"#aee8ee", sp:2.8, life:20, size:2.5, grav:.08 } },
+  baolie:{ col:"255,120,70", shape:"flame", scale:1.05, ring:true, splashShape:"flame",
+    proj:{ style:"bolt", arc:38, dur:340, fletch:"#ff8a50", size:1.15 }, part:{ n:18, c:"#ffa060", sp:3, life:26, size:3.1, grav:.02 } },
+  jusha:{ col:"255,110,110", shape:"pierce", scale:1.2, aim:true,
+    proj:{ style:"bolt", arc:58, dur:430, fletch:"#e04858", size:1.22 }, part:{ n:14, c:"#ff9a92", sp:2.8, life:22, size:2.7, grav:.1 } },
+  yingxi:{ col:"178,132,255", shape:"streak", scale:1.05, part:{ n:12, c:"#c4a2ff", sp:2.2, life:22, size:2.6, grav:.02 } },
+  gehou:{ col:"255,52,84", shape:"sword", scale:1.16, part:{ n:18, c:"#ff4a64", sp:2.8, life:26, size:2.9, grav:.18 } },
+  jifeng:{ col:"130,240,215", shape:"streak", scale:1.2, cast:"130,240,215", floater:"#8ff0d8",
+    part:{ n:14, c:"#a8f4e2", sp:2, life:26, size:2.6, grav:-.05 } },
+  bossWhirl:{ col:"215,48,58", shape:"axe", scale:1.22, center:"spin", centerScale:1.38, shake:5,
+    part:{ n:16, c:"#ff6a5e", sp:2.9, life:26, size:3, grav:.1 } },
+  bossHeal:{ col:"205,42,55", shape:"blood", scale:1.3, cast:"205,42,55", floater:"#ff8a7a",
+    heal:{ col:"215,55,68", floater:"#ff9a8a", part:"#e84858" } }
+};
+function skillFx(entry){ return entry ? (SKILL_FX[entry.id] || null) : null; }
+function classSkillPool(cls){
+  return Object.keys(SKILLS).filter(function(id){ return SKILLS[id].cls === cls; });
+}
+function baseSkillId(cls){ return classSkillPool(cls)[0]; }
+function freshSkillState(cls){
+  var base = baseSkillId(cls);
+  return { skills:[{ id:base, lv:1 }], equipped:[base] };
+}
+/* u.learned＝已學會技能 [{id,lv}]；u.equipped＝帶上場的技能 id（最多 2 個，
+   編隊畫面可替換，進戰鬥後固定）。equippedEntries 回傳帶上場的技能條目。 */
+function learnedEntry(u, id){
+  return (u.learned || []).filter(function(e){ return e.id === id; })[0] || null;
+}
+function equippedEntries(u){
+  return (u.equipped || []).map(function(id){
+    var e = learnedEntry(u, id);
+    return e ? { id:id, lv:e.lv, def:SKILLS[id] } : null;
+  }).filter(Boolean);
+}
+function pendingEntry(u){
+  var list = equippedEntries(u);
+  return list.filter(function(e){ return e.id === G.pendingSkillId; })[0] || list[0] || null;
+}
+function skillLabel(entry){ return entry.def.name + " Lv" + entry.lv; }
+function isHealSkillDef(def){
+  return def && (def.kind === "groupHeal" || def.kind === "healAlly" || def.kind === "self" || def.kind === "bossHeal");
+}
+function skillOptsFor(u, entry){
+  var def = entry.def, lv = entry.lv;
+  return { mult:multAt(def, lv), hits:def.hits || 1, pierce:!!def.pierce,
+    hitBonus:(def.hitBonus || 0) + (def.hitBonus ? (lv-1)*3 : 0),
+    critBonus:(def.critBonus || 0) + (def.critBonus ? (lv-1)*4 : 0),
+    magic:def.magic != null ? def.magic : undefined };
+}
 var BEATS = { sword:"axe", axe:"lance", lance:"sword" };
 function advantage(attCls, defCls){
   if (attCls === "greatsword" && defCls === "axe") return 1;    // 重劍剋斧
@@ -1224,7 +1454,7 @@ var STAGES = [
     land:"王城高地・石階、城垛與王座紅毯",
     partyIds:["p-sword","p-lance","p-axe","p-archer","p-mage","p-cleric","p-simon","p-nate","p-leilo"],
     deployCount:8, fixedIds:["p-sword","p-leilo"], aiStyle:"coordinated",
-    aiDesc:"近衛軍互相配合——集火殘血、包圍落單者、僧侶與近衛保護沃爾夫。",   // 固定 8 人：亞連＋本章新角色雷洛固定出征，還可選 6 人（九人選八，一人待命）
+    aiDesc:"近衛軍互相配合——集火殘血、包圍落單者、僧侶與近衛保護沃爾夫。沃爾夫血厚攻高，黑鐵旋風斬橫掃貼身者，HP 掉到六成以下還會施放黑鐵軍魂幫自己與相鄰隊友補血（最多 3 次），半血後更兇，別多人貼身圍他。",   // 固定 8 人：亞連＋本章新角色雷洛固定出征，還可選 6 人（九人選八，一人待命）
     weatherPool:[["snow",3],["sunny",2],["fog",2],["rain",2],["leaves",1]],
     intro:"沃爾夫將軍坐鎮高地，獸族重劍士雷洛在此加入隊伍。攻上石階、奪下城垛，結束這場戰爭！",
     dialogue:[
@@ -1460,7 +1690,7 @@ var G = {
   active:null, mode:"idle", // command|move|action|item|attack|skill|heal|forecast|facing|enemy|anim
   moves:null, origin:null, hasMoved:false,
   menuIdx:0, menuItems:[], itemFrom:"command", detailUnit:null,
-  items:{ potion:3, ether:2 },
+  items:{ potion:3, ether:3 },
   pendingAction:null, pendingTarget:null, inspect:null,
   hover:null, shake:0, time:0,
   partyState:{}, stageSnapshot:null, fallenIds:[],   // 上一章倒下、下一章無法出征的人
@@ -3396,18 +3626,30 @@ function drawUnitOnBoard(u, t){
   drawUnitSprite(ctx, u, feetX, feetY, scale, t, light);
   if (spotlit) drawActiveSpotlight(feetX, feetY, t, true);
   if (!u.alive) return;
-  // HP 條只在受傷／選中／指向時出現，畫面保持乾淨
+  /* 頭上雙條（chang 定：血量條下面多一行 TP 條）：戰鬥中每名存活單位
+     都常駐顯示——上排綠色 HP、下排藍色 TP（5 格刻度，一格 1 點），
+     一眼看得出誰的 TP 集滿了、誰還放不出技能，不用點開人物卡。
+     非戰鬥畫面（編隊／結算）維持舊規則：受傷／選中／指向才出現。
+     霧中敵人根本不畫本體（drawFogMarker），不會從條上洩漏情報。 */
   var showHp = u.hp < u.maxhp || isSelected || G.hoverUnit === u;
   var by = feetY - spriteHeight(u, scale) - 4;
-  if (showHp){
+  if (G.phase === "battle" || showHp){
     var bw = 38, bx = c.x - bw/2;
     ctx.fillStyle = "rgba(10,9,16,.82)";
-    roundRect(ctx, bx-2, by-2, bw+4, 8, 4); ctx.fill();
+    roundRect(ctx, bx-2, by-2, bw+4, 13, 4); ctx.fill();
     ctx.strokeStyle = "rgba(255,250,235,.55)"; ctx.lineWidth = 1;
-    roundRect(ctx, bx-2, by-2, bw+4, 8, 4); ctx.stroke();
+    roundRect(ctx, bx-2, by-2, bw+4, 13, 4); ctx.stroke();
     var ratio = clamp(u.hp/u.maxhp, 0, 1);
     ctx.fillStyle = ratio > .32 ? "#63d67e" : "#f0564a";
     if (ratio > 0){ roundRect(ctx, bx, by, bw*ratio, 4, 2); ctx.fill(); }
+    // TP 條：藍色、比 HP 細一號；集滿 5 點時亮青色，提示強力技能可用
+    var tpRatio = clamp(u.tp/5, 0, 1);
+    if (tpRatio > 0){
+      ctx.fillStyle = u.tp >= 5 ? "#8fd8ff" : "#4d9fff";
+      roundRect(ctx, bx, by+6, bw*tpRatio, 3, 1.5); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(10,9,16,.75)";
+    for (var ti=1; ti<5; ti++) ctx.fillRect(bx + bw*ti/5 - .5, by+6, 1, 3);
   }
   if (G.active === u || G.hoverUnit === u || G.pendingTarget === u || G.inspect === u){
     ctx.font = "900 14px 'Noto Sans TC', sans-serif";
@@ -3475,7 +3717,28 @@ function spawnFx(kind,x,y,ang,life,col,scale){
   slashes.push({ kind:kind, x:x, y:y, ang:ang||0, life:life, maxLife:life,
                  col:col||"255,220,150", scale:scale||1 });
 }
-function attackFx(att, target){
+function spawnRising(x,y,n,color,spread){
+  for (var i=0;i<n;i++){
+    particles.push({ x:x+(Math.random()-.5)*(spread||38), y:y-Math.random()*14,
+      vx:(Math.random()-.5)*.7, vy:-1.1-Math.random()*1.1, life:36, maxLife:36,
+      color:color, size:2.9, grav:-0.02 });
+  }
+}
+/* 技能命中特效：依 SKILL_FX 的形狀／顏色／粒子，每個技能都不一樣。
+   hitIdx 讓連擊（連環斬／影襲）第二下換角度。 */
+function skillImpactFx(att, target, fx, hitIdx){
+  var from = tileCenter(att.x,att.y), to = tileCenter(target.x,target.y);
+  var ang = Math.atan2(to.y-from.y, to.x-from.x) + (hitIdx ? (hitIdx%2 ? .85 : -.85) : 0);
+  var ground = fx.shape==="quake" || fx.shape==="blood" || fx.shape==="roar";
+  spawnFx(fx.shape, to.x, ground ? to.y+8 : to.y-50, ang, 18, fx.col, fx.scale||1);
+  if (fx.extra) spawnFx(fx.extra, to.x, to.y-50, ang, 16, fx.col, (fx.scale||1)*.92);
+  if (fx.ring) spawnFx("ring", to.x, to.y+8, 0, 18, fx.col, (fx.scale||1)*1.05);
+  if (fx.part) spawnParticles(to.x, ground ? to.y+4 : to.y-48, fx.part.n, fx.part.c,
+    fx.part.sp, fx.part.life, fx.part.size, fx.part.grav);
+  if (fx.shake) G.shake = Math.max(G.shake, fx.shake);
+}
+function attackFx(att, target, fx, hitIdx){
+  if (fx){ skillImpactFx(att, target, fx, hitIdx); return; }
   var from = tileCenter(att.x,att.y), to = tileCenter(target.x,target.y);
   var ang = Math.atan2(to.y-from.y, to.x-from.x);
   if (att.cls==="lance"){
@@ -3491,15 +3754,15 @@ function attackFx(att, target){
     spawnFx("sword", to.x, to.y-50, ang, 14, "255,233,184");
   }
 }
-function castFx(att, kind, scale){
+function castFx(att, kind, scale, colOverride){
   var c = tileCenter(att.x,att.y);
-  var col = kind==="fire" ? "255,166,88" : kind==="heal" ? "168,240,190" : "196,164,255";
-  spawnFx("circle", c.x, c.y+9, 0, 30, col, scale||1);            // 腳下魔法陣
+  var col = colOverride || (kind==="fire" ? "255,166,88" : kind==="heal" ? "168,240,190" : "196,164,255");
+  spawnFx("circle", c.x, c.y+9, 0, 30, col, scale||1);            // 腳下魔法陣（顏色依技能）
 }
-function healFx(target){
+function healFx(target, col){
   var c = tileCenter(target.x,target.y);
-  spawnFx("pillar", c.x, c.y+6, 0, 26, "190,246,205");            // 治療光柱
-  spawnFx("ring", c.x, c.y+8, 0, 22, "168,240,190", .95);
+  spawnFx("pillar", c.x, c.y+6, 0, 26, col || "190,246,205");     // 治療光柱（顏色依技能）
+  spawnFx("ring", c.x, c.y+8, 0, 22, col || "168,240,190", .95);
 }
 function drawEffects(t){
   slashes.forEach(function(s){
@@ -3602,6 +3865,190 @@ function drawEffects(t){
       ctx.stroke();
       ctx.fillStyle = "rgba(255,255,255,"+fade+")";
       ctx.beginPath(); ctx.arc(0,0,3.2*fade+1,0,6.29); ctx.fill();
+    } else if (s.kind==="cross"){
+      // 十字重斬（破軍斬／龍牙突）：兩道交叉劍光先後劈下
+      ctx.rotate(s.ang);
+      ctx.shadowColor = "rgba("+s.col+",.9)"; ctx.shadowBlur = 14*fade+3;
+      [-.72,.72].forEach(function(off, ci){
+        var cp2 = clamp(p*1.5 - ci*.32, 0, 1);
+        if (cp2<=0) return;
+        ctx.save(); ctx.rotate(off);
+        ctx.strokeStyle = "rgba("+s.col+","+(fade*.75)+")"; ctx.lineWidth = 13*fade+2;
+        ctx.beginPath(); ctx.arc(0,0,40*s.scale, -1.7+cp2*1.9, -.75+cp2*1.9); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,252,242,"+fade+")"; ctx.lineWidth = 5*fade+1.4;
+        ctx.beginPath(); ctx.arc(0,0,40*s.scale, -1.78+cp2*1.9, -.68+cp2*1.9); ctx.stroke();
+        ctx.restore();
+      });
+      ctx.shadowBlur = 0;
+    } else if (s.kind==="wave"){
+      // 劍氣波：月牙形氣刃掃過
+      ctx.rotate(s.ang);
+      var wr = (30+p*16)*s.scale;
+      ctx.shadowColor = "rgba("+s.col+",.9)"; ctx.shadowBlur = 16*fade+3;
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.8)+")"; ctx.lineWidth = 11*fade+2;
+      ctx.beginPath(); ctx.arc(-8,0,wr, -1.05, 1.05); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,"+fade+")"; ctx.lineWidth = 4*fade+1.2;
+      ctx.beginPath(); ctx.arc(-8,0,wr, -1.12, 1.12); ctx.stroke();
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.4)+")"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(-16,0,wr*.78, -.9, .9); ctx.stroke();
+      ctx.shadowBlur = 0;
+    } else if (s.kind==="pierce"){
+      // 穿透刺擊（貫穿突刺／貫穿弩箭／狙殺弩）：直線貫穿目標＋刺點環
+      ctx.rotate(s.ang);
+      var pl = (52+p*26)*s.scale;
+      ctx.shadowColor = "rgba("+s.col+",.9)"; ctx.shadowBlur = 12*fade+2;
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.55)+")"; ctx.lineWidth = 8*fade+1.6;
+      ctx.beginPath(); ctx.moveTo(-pl,0); ctx.lineTo(pl*.72,0); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,"+fade+")"; ctx.lineWidth = 2.6*fade+1;
+      ctx.beginPath(); ctx.moveTo(-pl,0); ctx.lineTo(pl*.8,0); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.8)+")"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(6,0,(7+p*10)*s.scale,(7+p*10)*.55*s.scale,0,0,6.29); ctx.stroke();
+    } else if (s.kind==="quake"){
+      // 裂地（崩山斧／裂地斬／震地波）：地面放射裂紋＋碎石環
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.9)+")"; ctx.lineCap = "round";
+      for (var qi=0; qi<8; qi++){
+        var qa = qi*(6.29/8) + .35, qlen = (26+p*34)*s.scale*(qi%2 ? .72 : 1);
+        ctx.lineWidth = (qi%2 ? 2.2 : 3.4)*fade+.8;
+        ctx.beginPath(); ctx.moveTo(0,0);
+        ctx.lineTo(Math.cos(qa)*qlen*.55, Math.sin(qa)*qlen*.2 - 3);
+        ctx.lineTo(Math.cos(qa+.16)*qlen, Math.sin(qa+.16)*qlen*.36);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.45)+")"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(0,0,(18+p*42)*s.scale,(18+p*42)*.36*s.scale,0,0,6.29); ctx.stroke();
+    } else if (s.kind==="bolt"){
+      // 雷霆：鋸齒閃電從天劈下＋地面電環
+      ctx.shadowColor = "rgba("+s.col+",.95)"; ctx.shadowBlur = 16*fade+3;
+      ctx.strokeStyle = "rgba(255,252,230,"+fade+")"; ctx.lineWidth = 3.4*fade+1.2;
+      var bx3 = 6*s.scale, by3 = -118*s.scale;
+      ctx.beginPath(); ctx.moveTo(bx3,by3);
+      var segs = [[-9,26],[7,24],[-11,26],[5,24],[-4,20]];
+      segs.forEach(function(sg){ bx3 += sg[0]*s.scale*(0.4+p); by3 += sg[1]*s.scale; ctx.lineTo(bx3,by3); });
+      ctx.stroke();
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.65)+")"; ctx.lineWidth = 7*fade+2;
+      ctx.beginPath(); ctx.moveTo(6*s.scale,-118*s.scale);
+      bx3 = 6*s.scale; by3 = -118*s.scale;
+      segs.forEach(function(sg){ bx3 += sg[0]*s.scale*(0.4+p); by3 += sg[1]*s.scale; ctx.lineTo(bx3,by3); });
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.6)+")"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(0,52*s.scale,(14+p*26)*s.scale,(14+p*26)*.36*s.scale,0,0,6.29); ctx.stroke();
+    } else if (s.kind==="shard"){
+      // 冰錐：菱形冰晶爆開＋寒氣環
+      for (var ii=0; ii<7; ii++){
+        var ia = ii*(6.29/7) + p*1.2, id = (8+p*30)*s.scale;
+        var ix = Math.cos(ia)*id, iy = Math.sin(ia)*id*.8, isz = (9-p*4)*s.scale;
+        ctx.save(); ctx.translate(ix,iy); ctx.rotate(ia+1.57);
+        ctx.fillStyle = "rgba("+s.col+","+(fade*.85)+")";
+        ctx.beginPath(); ctx.moveTo(0,-isz); ctx.lineTo(isz*.42,0); ctx.lineTo(0,isz); ctx.lineTo(-isz*.42,0);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,"+(fade*.8)+")";
+        ctx.beginPath(); ctx.moveTo(0,-isz); ctx.lineTo(isz*.2,0); ctx.lineTo(0,isz*.4); ctx.lineTo(-isz*.2,0);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.5)+")"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0,0,(12+p*24)*s.scale,0,6.29); ctx.stroke();
+    } else if (s.kind==="flame"){
+      // 火焰（火球術／爆裂弩箭）：火舌竄起＋火環
+      for (var fi=0; fi<6; fi++){
+        var fx3 = (fi-2.5)*11*s.scale, fh = (34+((fi*37)%23))*(1-p*.55)*s.scale;
+        var sway = Math.sin(p*9+fi*1.7)*5;
+        var fg2 = ctx.createLinearGradient(0,26,0,26-fh);
+        fg2.addColorStop(0,"rgba("+s.col+","+(fade*.75)+")");
+        fg2.addColorStop(.6,"rgba(255,190,90,"+(fade*.55)+")");
+        fg2.addColorStop(1,"rgba(255,240,190,0)");
+        ctx.fillStyle = fg2;
+        ctx.beginPath();
+        ctx.moveTo(fx3-8*s.scale,26);
+        ctx.quadraticCurveTo(fx3-6*s.scale,26-fh*.55, fx3+sway,26-fh);
+        ctx.quadraticCurveTo(fx3+7*s.scale,26-fh*.5, fx3+8*s.scale,26);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.55)+")"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(0,28,(16+p*30)*s.scale,(16+p*30)*.34*s.scale,0,0,6.29); ctx.stroke();
+    } else if (s.kind==="nova"){
+      // 聖光新星／致命一箭：放射光芒＋擴散光環
+      ctx.shadowColor = "rgba("+s.col+",.9)"; ctx.shadowBlur = 14*fade+3;
+      ctx.strokeStyle = "rgba("+s.col+","+(fade*.9)+")"; ctx.lineWidth = 3*fade+1;
+      ctx.beginPath();
+      for (var ni=0; ni<10; ni++){
+        var na = ni*(6.29/10) + p*.7, nr0 = 8*s.scale, nr1 = (26+p*30)*s.scale*(ni%2 ? .68 : 1);
+        ctx.moveTo(Math.cos(na)*nr0, Math.sin(na)*nr0);
+        ctx.lineTo(Math.cos(na)*nr1, Math.sin(na)*nr1);
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255,252,238,"+(fade*.75)+")"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0,0,(14+p*34)*s.scale,0,6.29); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,"+fade+")";
+      ctx.beginPath(); ctx.arc(0,0,4.5*fade+1.2,0,6.29); ctx.fill();
+    } else if (s.kind==="roar"){
+      // 獸王咆哮：音波環一圈圈擴散
+      for (var oi2=0; oi2<3; oi2++){
+        var op = clamp(p*1.35 - oi2*.24, 0, 1);
+        if (op<=0) continue;
+        ctx.strokeStyle = "rgba("+s.col+","+((1-op)*.8)+")"; ctx.lineWidth = 4.5*(1-op)+1.2;
+        ctx.beginPath(); ctx.ellipse(0,-34,(16+op*52)*s.scale,(16+op*52)*.62*s.scale,0,0,6.29); ctx.stroke();
+      }
+    } else if (s.kind==="streak"){
+      // 影襲殘影／疾風步：斜向速度線掃過
+      ctx.rotate(s.ang || -.5);
+      for (var wi=-2; wi<=2; wi++){
+        var wx = -46 + p*66 - Math.abs(wi)*9, wlen = (44-Math.abs(wi)*7)*s.scale;
+        ctx.strokeStyle = "rgba("+s.col+","+(fade*(.95-Math.abs(wi)*.17))+")";
+        ctx.lineWidth = wi===0 ? 4 : 2.6;
+        ctx.beginPath(); ctx.moveTo(wx, wi*10); ctx.lineTo(wx+wlen, wi*10-6); ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(255,255,255,"+(fade*.85)+")"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-30+p*66,4); ctx.lineTo(6+p*66,-2); ctx.stroke();
+    } else if (s.kind==="blood"){
+      // 黑鐵軍魂：暗紅血光柱＋血珠上升＋血環（與綠色治癒明顯不同）
+      var ba2 = Math.sin(Math.min(1,p*1.15)*Math.PI);
+      var bg2 = ctx.createLinearGradient(0,-96,0,4);
+      bg2.addColorStop(0,"rgba("+s.col+",0)");
+      bg2.addColorStop(.5,"rgba("+s.col+","+(ba2*.34)+")");
+      bg2.addColorStop(1,"rgba("+s.col+","+(ba2*.16)+")");
+      ctx.fillStyle = bg2;
+      ctx.beginPath();
+      ctx.moveTo(-13*s.scale,-96); ctx.lineTo(13*s.scale,-96);
+      ctx.lineTo(24*s.scale,4); ctx.lineTo(-24*s.scale,4);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,110,100,"+(ba2*.9)+")";
+      for (var bdi=0; bdi<9; bdi++){
+        var bdx = Math.sin(bdi*2.4)*20*s.scale, bdy = 2 - ((p*1.25 + bdi*.13) % 1)*92;
+        ctx.beginPath(); ctx.arc(bdx,bdy,2.6-(bdi%3)*.5,0,6.29); ctx.fill();
+      }
+      ctx.strokeStyle = "rgba("+s.col+","+(ba2*.85)+")"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0,2,(20+p*26)*s.scale,(20+p*26)*.36*s.scale,0,0,6.29); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,140,128,"+(ba2*.6)+")"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(0,2,(13+p*17)*s.scale,(13+p*17)*.36*s.scale,0,0,6.29); ctx.stroke();
+    } else if (s.kind==="aim"){
+      // 狙擊／狙殺瞄準圈：圓環收縮鎖定目標
+      var ar = (46-p*20)*s.scale, aa = Math.sin(Math.min(1,p*1.2)*Math.PI);
+      ctx.strokeStyle = "rgba("+s.col+","+(aa*.95)+")"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0,0,ar,0,6.29); ctx.stroke();
+      ctx.beginPath();
+      [[0,-1],[0,1],[-1,0],[1,0]].forEach(function(d2){
+        ctx.moveTo(d2[0]*(ar-7), d2[1]*(ar-7));
+        ctx.lineTo(d2[0]*(ar+8), d2[1]*(ar+8));
+      });
+      ctx.stroke();
+      ctx.fillStyle = "rgba("+s.col+","+aa+")";
+      ctx.beginPath(); ctx.arc(0,0,2.6,0,6.29); ctx.fill();
+    } else if (s.kind==="rainfall"){
+      // 箭雨：數支箭斜落釘在目標周圍
+      for (var rdi=0; rdi<7; rdi++){
+        var rdx = (rdi-3)*13*s.scale, rdy = -64 + p*78 - Math.abs(rdi-3)*5;
+        ctx.save(); ctx.translate(rdx, rdy); ctx.rotate(1.12);
+        ctx.strokeStyle = "rgba(238,230,205,"+fade+")"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-12,0); ctx.lineTo(9,0); ctx.stroke();
+        ctx.fillStyle = "rgba("+s.col+","+fade+")";
+        ctx.beginPath(); ctx.moveTo(-12,0); ctx.lineTo(-17,-3.6); ctx.lineTo(-15,0); ctx.lineTo(-17,3.6);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
     } else if (s.kind==="glint"){
       // 弓弦釋放／法杖閃光
       var ga2 = Math.sin(p*Math.PI), gr = 5+ga2*8;
@@ -3615,15 +4062,16 @@ function drawEffects(t){
     var p = pr.t;
     var x = pr.x0 + (pr.x1-pr.x0)*p;
     var y = pr.y0 + (pr.y1-pr.y0)*p - Math.sin(p*Math.PI)*pr.arc;
-    // 飛行光弧軌跡（金色弧線拖尾）
+    // 飛行光弧軌跡（拖尾顏色依技能，普通攻擊維持金色）
+    var trailCol = pr.col || (pr.kind==="fire" ? "255,150,60" : "255,214,120");
     ctx.save();
     ctx.lineCap = "round";
-    ctx.shadowColor = pr.kind==="fire" ? "rgba(255,150,60,.9)" : "rgba(255,210,110,.9)";
+    ctx.shadowColor = "rgba("+trailCol+",.9)";
     ctx.shadowBlur = 12;
     for (var seg=0; seg<3; seg++){
       var p0 = Math.max(0, p - .34 + seg*.12), p1 = Math.max(0, p - .22 + seg*.12);
       if (p1 <= 0) continue;
-      ctx.strokeStyle = "rgba(255,214,120," + (.18 + seg*.24) + ")";
+      ctx.strokeStyle = "rgba("+trailCol+"," + (.18 + seg*.24) + ")";
       ctx.lineWidth = 2 + seg*1.8;
       ctx.beginPath();
       for (var s2=0;s2<=6;s2++){
@@ -3635,24 +4083,55 @@ function drawEffects(t){
       ctx.stroke();
     }
     ctx.restore();
-    if (pr.kind==="arrow"){
+    var pstyle = pr.style || (pr.kind==="arrow" ? "arrow" : "orb");
+    if (pstyle==="arrow" || pstyle==="bolt" || pstyle==="rain"){
+      // 箭／弩箭／箭雨：箭身長短、粗細、羽毛色依技能；箭雨一次五支
       var dx = pr.x1-pr.x0, dy = (pr.y1-pr.y0) - Math.cos(p*Math.PI)*pr.arc*Math.PI;
       var ang = Math.atan2(dy,dx);
-      ctx.save(); ctx.translate(x,y); ctx.rotate(ang);
-      ctx.strokeStyle = "#e8dcc0"; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.moveTo(-13,0); ctx.lineTo(11,0); ctx.stroke();
-      ctx.fillStyle = "#eef3fb";
-      ctx.beginPath(); ctx.moveTo(11,-3.4); ctx.lineTo(17,0); ctx.lineTo(11,3.4); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#c94f5e";
-      ctx.beginPath(); ctx.moveTo(-13,0); ctx.lineTo(-18,-4); ctx.lineTo(-16,0); ctx.lineTo(-18,4); ctx.closePath(); ctx.fill();
+      var psz = pr.size || 1, bolt = pstyle==="bolt";
+      var offsets = pstyle==="rain" ? [[0,0],[-16,-13],[16,-11],[-30,-4],[30,-2]] : [[0,0]];
+      offsets.forEach(function(off){
+        ctx.save(); ctx.translate(x+off[0], y+off[1]); ctx.rotate(ang); ctx.scale(psz,psz);
+        ctx.strokeStyle = bolt ? "#d8dde8" : "#e8dcc0"; ctx.lineWidth = bolt ? 3.6 : 2.6;
+        ctx.beginPath(); ctx.moveTo(bolt?-10:-13,0); ctx.lineTo(11,0); ctx.stroke();
+        ctx.fillStyle = pr.col ? "rgba("+pr.col+",1)" : "#eef3fb";
+        ctx.beginPath(); ctx.moveTo(11,-3.4); ctx.lineTo(bolt?19:17,0); ctx.lineTo(11,3.4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = pr.fletch || "#c94f5e";
+        var fx4 = bolt ? -10 : -13;
+        ctx.beginPath(); ctx.moveTo(fx4,0); ctx.lineTo(fx4-5,-4); ctx.lineTo(fx4-3,0); ctx.lineTo(fx4-5,4); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      });
+    } else if (pstyle==="wave"){
+      // 劍氣：月牙氣刃飛行
+      var wdx = pr.x1-pr.x0, wdy = (pr.y1-pr.y0) - Math.cos(p*Math.PI)*pr.arc*Math.PI;
+      ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(wdy,wdx));
+      ctx.shadowColor = "rgba("+trailCol+",.9)"; ctx.shadowBlur = 14;
+      ctx.strokeStyle = "rgba("+trailCol+",.85)"; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.arc(-6,0,26,-1.05,1.05); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 3.6;
+      ctx.beginPath(); ctx.arc(-6,0,26,-1.12,1.12); ctx.stroke();
       ctx.restore();
+      if (Math.random()<.7) particles.push({x:x,y:y,vx:(Math.random()-.5)*1.2,vy:(Math.random()-.5)*1.2,life:14,maxLife:14,color:"rgba("+trailCol+",.8)",size:2.6,grav:0});
+    } else if (pstyle==="shard"){
+      // 冰錐：菱形冰晶旋轉飛行
+      var sdx = pr.x1-pr.x0, sdy = (pr.y1-pr.y0) - Math.cos(p*Math.PI)*pr.arc*Math.PI;
+      ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(sdy,sdx)+1.57);
+      ctx.shadowColor = "rgba("+trailCol+",.9)"; ctx.shadowBlur = 12;
+      ctx.fillStyle = "rgba("+trailCol+",.92)";
+      ctx.beginPath(); ctx.moveTo(0,-17); ctx.lineTo(6.5,2); ctx.lineTo(0,13); ctx.lineTo(-6.5,2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      ctx.beginPath(); ctx.moveTo(0,-17); ctx.lineTo(3,0); ctx.lineTo(0,8); ctx.lineTo(-3,0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      if (Math.random()<.7) particles.push({x:x,y:y,vx:(Math.random()-.5)*1.2,vy:.4+Math.random()*.6,life:16,maxLife:16,color:"rgba("+trailCol+",.8)",size:2.4,grav:.05});
     } else {
-      var col = pr.kind==="fire" ? "255,150,60" : "180,140,255";
-      var gg = ctx.createRadialGradient(x,y,1,x,y,20);
+      // 法球（火球／雷霆／普通魔法）：顏色與大小依技能
+      var col = pr.col || (pr.kind==="fire" ? "255,150,60" : "180,140,255");
+      var orbR = 20*(pr.size || 1);
+      var gg = ctx.createRadialGradient(x,y,1,x,y,orbR);
       gg.addColorStop(0,"rgba(255,255,255,.95)");
       gg.addColorStop(.35,"rgba("+col+",.9)");
       gg.addColorStop(1,"rgba("+col+",0)");
-      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x,y,20,0,6.29); ctx.fill();
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x,y,orbR,0,6.29); ctx.fill();
       if (Math.random()<.8) particles.push({x:x,y:y,vx:(Math.random()-.5)*1.4,vy:(Math.random()-.5)*1.4,life:16,maxLife:16,color:"rgba("+col+",.85)",size:3,grav:-.02});
     }
     pr.curX = x; pr.curY = y;
@@ -4049,9 +4528,10 @@ function drawAimGuide(t){
   if (["attack","skill","heal","forecast"].indexOf(G.mode) < 0) return;
   if (!G.targets || !G.targets.length) return;
   var u = G.active;
+  var aimEntry = G.pendingAction === "skill" ? pendingEntry(u) : null;
   var isHeal = G.pendingAction === "heal" ||
     (G.pendingAction === "attack" && classOf(u).healer) ||
-    (G.pendingAction === "skill" && u.cls === "cleric");
+    (aimEntry && isHealSkillDef(aimEntry.def));
   var col = isHeal ? "110,227,165" : G.pendingAction === "skill" ? "255,209,102" : "255,92,78";
   if (G.mode === "forecast" && !G.pendingTarget && isSelfAoE(u, G.pendingAction)){
     // 旋風斬／群體治癒：每個受影響單位都拉一條
@@ -4080,7 +4560,8 @@ function drawScene(t){
   if (G.stage){
     var pulse = .5 + Math.sin(t*.006)*.5;
     var rangeSet = (G.mode==="attack"||G.mode==="skill"||G.mode==="heal"||G.mode==="forecast")
-      ? rangeTiles(G.active, G.pendingAction) : null;
+      ? rangeTiles(G.active, G.pendingAction,
+          G.pendingAction === "skill" && G.active ? pendingEntry(G.active) : null) : null;
     // 地形與範圍格先全部畫完，人物再疊上去：前方格子的半透明
     // 移動／攻擊範圍面若跟人物交錯繪製，會蓋住後排人物的下半身，
     // 看起來像人物變透明。樹木裝飾仍與人物交錯，保留前後遮擋。
@@ -4099,7 +4580,8 @@ function drawScene(t){
           var isPending = G.pendingTarget && G.pendingTarget.x===x && G.pendingTarget.y===y;
           var healRange = G.pendingAction==="heal" ||
             (G.pendingAction==="attack" && G.active && classOf(G.active).healer) ||
-            (G.pendingAction==="skill" && G.active && G.active.cls==="cleric");
+            (G.pendingAction==="skill" && G.active && pendingEntry(G.active) &&
+              isHealSkillDef(pendingEntry(G.active).def));
           drawRangeTile(x,y,t,hasTarget,isPending,healRange);
         }
         if (G.splashTiles && G.splashTiles[key(x,y)]){
@@ -4477,7 +4959,8 @@ function drawMiniCanvases(t){
 function freshPartyState(presetLevel){
   var st = {};
   PARTY.slice(0, 7).forEach(function(p){   // 尼特第二章、雷洛第三章才加入，加入時另建狀態
-    st[p.id] = { level:1, exp:0, bonus:{ hp:0, atk:0, def:0, mag:0, res:0, spd:0 } };
+    st[p.id] = Object.assign({ level:1, exp:0, bonus:{ hp:0, atk:0, def:0, mag:0, res:0, spd:0 } },
+      freshSkillState(p.cls));
     for (var lv=2; lv<=presetLevel; lv++) applyGrowth(st[p.id], p.cls, lv);
     st[p.id].level = presetLevel;
   });
@@ -4506,14 +4989,31 @@ function makeUnit(id, name, cls, team, x, y, opts){
     level:1, exp:0, bonus:{ hp:0, atk:0, def:0, mag:0, res:0, spd:0 },
     tp:2, alive:true, alpha:1, flash:0, hurtT:0, moving:false, walkPhase:0, hopP:null, landT:null,
     swing:null, aiming:false, celebrate:false, ox:0, oy:0, fogRevealed:false,
-    boss:!!opts.boss, seed:Math.random()
+    boss:!!opts.boss, enraged:false, bossHealUses:0, seed:Math.random(), skillBuffs:{},
+    learned:[], equipped:[]
   };
   if (team==="player" && G.partyState[id]){
     var rec = G.partyState[id];
     u.level = rec.level; u.exp = rec.exp;
     u.bonus = JSON.parse(JSON.stringify(rec.bonus));
+    u.learned = JSON.parse(JSON.stringify(rec.skills || freshSkillState(cls).skills));
+    u.equipped = (rec.equipped || u.learned.slice(0, SKILL_CARRY_MAX).map(function(e){ return e.id; }))
+      .filter(function(sid){ return learnedEntry(u, sid); }).slice(0, SKILL_CARRY_MAX);
+    if (!u.equipped.length && u.learned.length) u.equipped = [u.learned[0].id];
+  } else if (team==="player"){
+    var fs = freshSkillState(cls);
+    u.learned = fs.skills; u.equipped = fs.equipped;
+  } else {
+    if (opts.boss){
+      // 沃爾夫帶兩個頭目技：黑鐵旋風斬＋黑鐵軍魂（低血補自己與相鄰隊友）
+      u.learned = [{ id:"bossWhirl", lv:1 }, { id:"bossHeal", lv:1 }];
+      u.equipped = ["bossWhirl", "bossHeal"];
+    } else {
+      var enemySkill = baseSkillId(cls);
+      u.learned = [{ id:enemySkill, lv:1 }]; u.equipped = [enemySkill];
+    }
   }
-  u.maxhp = base.hp + u.bonus.hp;
+  u.maxhp = maxHpFor(cls, u.bonus.hp);   // 全員血量 ×1.55（HP_SCALE）
   u.atk = base.atk + u.bonus.atk; u.def = base.def + u.bonus.def;
   u.mag = base.mag + u.bonus.mag; u.res = base.res + u.bonus.res;
   u.spd = base.spd + u.bonus.spd; u.move = base.move; u.hit = base.hit;
@@ -4521,8 +5021,33 @@ function makeUnit(id, name, cls, team, x, y, opts){
     var sc = G.stage.enemyScale;
     u.maxhp = Math.round(u.maxhp * sc.hp);
     u.atk += sc.atk; u.mag += sc.atk; u.def += sc.def;
-    u.level = G.stageIdx + 1;
-    if (u.boss){ u.maxhp = 62; u.atk = 23; u.def = 10; u.res = 7; u.spd = 6; u.level = 6; }
+    u.level = G.enemyBaseLevel || (G.stageIdx + 1);
+    if (u.boss){
+      /* 黑鐵將軍沃爾夫（頭目戰數值，chang：太簡單要調強；其他敵人不變）。
+         舊：HP62 攻23 防10 魔防7 速6 命中80 Lv6——Lv5 隊伍集火一輪就打掉大半。
+         新：HP108 攻28 防14 魔防11 速7 命中88 Lv8。集火一輪（克制＋技能）
+         約打掉 1/3～1/2，還有宮廷僧侶優先補他，要打好幾輪；他一斧打槍兵
+         約 22、打弓法約 23–24，黑鐵旋風斬再高約 15%，但不至於一擊秒人
+         （亞連被克制減傷，一斧約 14、旋風約 16）。二周目再依 ngPlus 疊加。
+         後來全員血量 ×1.55，沃爾夫同步定為 HP150，再加上黑鐵軍魂補血
+         （60% 以下補自己 18%＋相鄰隊友 10%、最多 3 次），決戰要打好幾輪。 */
+      u.maxhp = 150; u.atk = 28; u.def = 14; u.res = 11; u.spd = 7; u.hit = 88; u.level = 8;
+    }
+    /* 敵人隨我方等級變強（chang 定）：以出擊隊伍平均等級對照本章基準
+       等級（第一章 1、第二章 3、第三章 5）的差值調整——平均每高 1 級，
+       敵人血量約 +7%、攻擊／魔攻 +1、防禦／魔防約 +0.5、命中 +1，
+       等級顯示也跟著走（沃爾夫基準 Lv8）。隊伍低於基準時敵人也會
+       相應變弱，維持原本的相對難度；練等的主要優勢來自升級選的技能。
+       差值夾在 −3～+6，避免極端。編隊畫面與開戰紀錄會顯示敵方等級。 */
+    var lvDiff = G.enemyLevelDiff || 0;
+    if (lvDiff){
+      u.level = Math.max(1, Math.round(u.level + lvDiff));
+      u.maxhp = Math.round(u.maxhp * Math.pow(1.07, lvDiff));
+      u.atk += Math.round(lvDiff); u.mag += Math.round(lvDiff);
+      u.def += Math.round(lvDiff * .5); u.res += Math.round(lvDiff * .5);
+      u.spd += Math.round(lvDiff * .25);
+      u.hit = clamp(u.hit + Math.round(lvDiff), 40, 100);
+    }
     if (G.ngPlus){   // 二周目敵人變強：等級、血量、攻擊、防禦、速度、命中都提高
       var ng = G.ngPlus;
       u.level += 4*ng;
@@ -4536,12 +5061,14 @@ function makeUnit(id, name, cls, team, x, y, opts){
 }
 function syncPartyState(){
   G.units.forEach(function(u){
-    if (u.team==="player") G.partyState[u.id] = { level:u.level, exp:u.exp, bonus:JSON.parse(JSON.stringify(u.bonus)) };
+    if (u.team==="player") G.partyState[u.id] = { level:u.level, exp:u.exp,
+      bonus:JSON.parse(JSON.stringify(u.bonus)),
+      skills:JSON.parse(JSON.stringify(u.learned)), equipped:u.equipped.slice() };
   });
 }
 function setupStage(idx, opts){
   if (!opts || !opts.keepWeather) setWeather(rollWeather(idx));   // 每場開局隨機天氣，重玩感受不同
-  G.items = { potion:3, ether:2 };
+  G.items = { potion:3, ether:3 };
   G.detailUnit = null;
   var dc = document.getElementById("detailCard");
   if (dc) dc.classList.add("hidden");
@@ -4559,11 +5086,23 @@ function setupStage(idx, opts){
     var levels = Object.keys(G.partyState).map(function(k){ return G.partyState[k].level; });
     var avg = levels.length ? Math.round(levels.reduce(function(a,b){ return a+b; }, 0) / levels.length) : 1;
     var joinLv = Math.max([1,3,5][idx] || 1, avg);
-    var rec = { level:1, exp:0, bonus:{ hp:0, atk:0, def:0, mag:0, res:0, spd:0 } };
+    var rec = Object.assign({ level:1, exp:0, bonus:{ hp:0, atk:0, def:0, mag:0, res:0, spd:0 } },
+      freshSkillState(partyEntry(id).cls));
     for (var lv=2; lv<=joinLv; lv++) applyGrowth(rec, partyEntry(id).cls, lv);
     rec.level = joinLv;
     G.partyState[id] = rec;
   });
+  /* 敵人等級隨隊伍變強：以出擊編制（formation）平均等級對照本章基準
+     等級算差值，makeUnit 依此調整敵人數值。編隊換人會重跑 setupStage，
+     差值跟著新編制重算。 */
+  G.enemyBaseLevel = [1,3,5][idx] || 1;
+  var deployedLevels = G.formation.map(function(id){
+    return (G.partyState[id] && G.partyState[id].level) || 1;
+  });
+  G.partyAvgLevel = deployedLevels.length
+    ? deployedLevels.reduce(function(a,b){ return a+b; }, 0) / deployedLevels.length : 1;
+  G.enemyLevelDiff = clamp(G.partyAvgLevel - G.enemyBaseLevel, -3, 6);
+  G.enemyDisplayLevel = Math.max(1, Math.round(G.enemyBaseLevel + G.enemyLevelDiff));
   var slots = deploySlots(idx);
   G.units = [];
   G.formation.forEach(function(id, slotIdx){
@@ -4624,17 +5163,19 @@ function computeMoves(u){
   });
   return dests;
 }
-function rangeFor(u, action){
+function rangeFor(u, action, entry){
   if (action==="skill"){
-    if (u.cls==="lance") return [1,2];
-    if (u.cls==="archer" || u.cls==="crossbow") return [2,4];
-    if (u.cls==="mage") return [1,2];
-    return [1,1];
+    var e = entry || equippedEntries(u)[0];
+    return (e && e.def.range) || [1,1];
   }
+  if (action==="heal") return [0,2];
   return classOf(u).range;
 }
-function isSelfAoE(u, action){
-  return action==="skill" && (u.cls==="axe" || u.cls==="cleric");
+/* 不需選目標、直接進確認畫面的技能：相鄰全體／群體治癒／自身強化 */
+function isSelfAoE(u, action, entry){
+  if (action !== "skill") return false;
+  var e = entry || pendingEntry(u);
+  return !!e && (e.def.kind === "aoe" || e.def.kind === "groupHeal" || e.def.kind === "self" || e.def.kind === "bossHeal");
 }
 function archerRangeBonus(u, pos, target){
   if (u.cls !== "archer" && u.cls !== "crossbow") return 0;
@@ -4645,18 +5186,43 @@ function inRangeFrom(u, pos, target, min, max){
   var maxAdj = max + archerRangeBonus(u, pos, target);
   return d >= min && d <= maxAdj;
 }
-function targetsFrom(u, pos, action){
-  // 目標隊伍一律以施放者為準：旋風斬打「對方」、群體治癒補「自己人」。
+function targetsFrom(u, pos, action, entry){
+  // 目標隊伍一律以施放者為準：範圍技打「對方」、治癒補「自己人」。
   // 原本寫死 enemy／player，敵方斧兵放旋風斬時 enemy 變成自己的隊友，
   // 會橫掃帝國弓兵／僧侶；敵方僧侶群體治癒也會補到我方。
   var foeTeam = u.team==="player" ? "enemy" : "player";
-  if (action==="skill" && u.cls==="axe"){
-    return aliveUnits(foeTeam).filter(function(e){
-      return dist(pos.x,pos.y,e.x,e.y)===1 && !(u.team==="player" && isHiddenEnemy(e));
+  if (action==="skill"){
+    var e = entry || equippedEntries(u)[0];
+    if (!e) return [];
+    var def = e.def;
+    if (def.kind === "aoe"){
+      return aliveUnits(foeTeam).filter(function(t){
+        return dist(pos.x,pos.y,t.x,t.y)===1 && !(u.team==="player" && isHiddenEnemy(t));
+      });
+    }
+    if (def.kind === "groupHeal"){
+      return aliveUnits(u.team).filter(function(a){ return dist(pos.x,pos.y,a.x,a.y)<=2 && a.hp<a.maxhp; });
+    }
+    if (def.kind === "bossHeal"){
+      // 黑鐵軍魂：補自己＋相鄰隊友（AI 觸發條件見 aiTurn）
+      return aliveUnits(u.team).filter(function(a){ return dist(pos.x,pos.y,a.x,a.y)<=1 && a.hp<a.maxhp; });
+    }
+    if (def.kind === "self"){
+      // 強化已生效且滿血時無效果，不列為可施放
+      return (u.skillBuffs[e.id] && u.hp >= u.maxhp) ? [] : [u];
+    }
+    if (def.kind === "healAlly"){
+      return aliveUnits(u.team).filter(function(a){
+        return a.hp < a.maxhp && inRangeFrom(u,pos,a,def.range[0],def.range[1]);
+      });
+    }
+    // single / splash：打對方，霧中敵人無法鎖定、敵人也看不穿霧
+    return aliveUnits(foeTeam).filter(function(t){
+      if (!inRangeFrom(u,pos,t,def.range[0],def.range[1])) return false;
+      if (u.team === "player" && isHiddenEnemy(t)) return false;
+      if (u.team === "enemy" && dist(pos.x,pos.y,t.x,t.y) > fogSight()) return false;
+      return true;
     });
-  }
-  if (action==="skill" && u.cls==="cleric"){
-    return aliveUnits(u.team).filter(function(a){ return dist(pos.x,pos.y,a.x,a.y)<=2 && a.hp<a.maxhp; });
   }
   if (action==="heal" || (action==="attack" && classOf(u).healer)){
     var r = [0,2];
@@ -4665,19 +5231,24 @@ function targetsFrom(u, pos, action){
     });
   }
   var range = rangeFor(u, action);
-  var foes = aliveUnits(u.team==="player" ? "enemy" : "player");
-  return foes.filter(function(e){
-    if (!inRangeFrom(u,pos,e,range[0],range[1])) return false;
-    if (u.team === "player" && isHiddenEnemy(e)) return false;   // 霧中敵人無法鎖定
-    if (u.team === "enemy" && dist(pos.x,pos.y,e.x,e.y) > fogSight()) return false;   // 敵人也看不穿霧
+  var foes = aliveUnits(foeTeam);
+  return foes.filter(function(t){
+    if (!inRangeFrom(u,pos,t,range[0],range[1])) return false;
+    if (u.team === "player" && isHiddenEnemy(t)) return false;   // 霧中敵人無法鎖定
+    if (u.team === "enemy" && dist(pos.x,pos.y,t.x,t.y) > fogSight()) return false;   // 敵人也看不穿霧
     return true;
   });
 }
-function rangeTiles(u, action){
+function rangeTiles(u, action, entry){
   if (!u || !action) return null;
-  var set = {}, range = rangeFor(u, action);
-  if (action==="skill" && u.cls==="axe") range = [1,1];
-  if (action==="skill" && u.cls==="cleric") range = [0,2];
+  var set = {}, range = rangeFor(u, action, entry);
+  if (action==="skill"){
+    var e = entry || pendingEntry(u);
+    if (e && e.def.kind === "aoe") range = [1,1];
+    else if (e && e.def.kind === "groupHeal") range = [0,2];
+    else if (e && e.def.kind === "bossHeal") range = [0,1];
+    else if (e && e.def.kind === "self") range = [0,0];
+  }
   if (action==="heal") range = [0,2];
   for (var x=0;x<COLS;x++) for (var y=0;y<ROWS;y++){
     var d = dist(u.x,u.y,x,y);
@@ -4733,18 +5304,7 @@ function calcCombat(att, def, opts){
            adv:adv, heightDiff:heightDiff, flank:flank, magic:magic,
            terrDef:terrDef, terrAtt:terrAtt, weatherHit:wHit, atkDist:atkDist };
 }
-function skillOpts(u){
-  if (u.cls==="sword") return { mult:0.7, hits:2 };
-  if (u.cls==="lance") return { mult:1.05, pierce:true };
-  if (u.cls==="axe") return { mult:0.85 };
-  if (u.cls==="archer") return { mult:1.25, hitBonus:15, critBonus:20 };
-  if (u.cls==="mage") return { mult:1.15 };
-  if (u.cls==="greatsword") return { mult:1.4, critBonus:20 };
-  if (u.cls==="crossbow") return { mult:1.3, pierce:true, hitBonus:5 };
-  if (u.cls==="thief") return { mult:0.75, hits:2, critBonus:25 };
-  return {};
-}
-function healAmount(u, mult){ return Math.round((8 + u.mag*0.72) * (mult||1)); }
+function healAmount(u, mult){ return Math.round((12 + u.mag*1.0) * (mult||1)); }   // 血量 ×1.55 後同步上調治療量
 function counterInfo(att, def, action){
   if (action !== "attack" || att.team === def.team) return null;   // 反擊只打攻擊者那一方
   if (classOf(def).healer) return null;
@@ -4753,7 +5313,132 @@ function counterInfo(att, def, action){
   var c = calcCombat(def, att, { mult:0.7, hitBonus:-10 });
   return c;
 }
-function gainExp(u, amt){
+/* 升級：能力成長後跳出選擇——學一個新技能，或升級帶著的技能，
+   由玩家自己選，不自動決定（chang 定）。每人最多帶 2 個技能：
+   學新技能時帶滿了，要選一個舊技能替換掉（舊技能仍保留在已學會
+   清單，編隊時可換回），或不學、返回改選升級技能。gainExp 是
+   async，戰鬥流程會等玩家選完才繼續（敵方回合中我方升級也一樣）。 */
+var levelUpState = null;   // { u, resolve, pendingLearnId }
+function levelUpChoices(u){
+  var known = {};
+  u.learned.forEach(function(e){ known[e.id] = true; });
+  return {
+    learn: classSkillPool(u.cls).filter(function(id){ return !known[id]; }),
+    upgrade: equippedEntries(u).filter(function(e){ return e.lv < SKILL_MAX_LV; })
+  };
+}
+function chooseLevelUpSkill(u){
+  return new Promise(function(resolve){
+    levelUpState = { u:u, resolve:resolve, pendingLearnId:null };
+    renderLevelUpModal();
+    $("levelUpModal").classList.remove("hidden");
+    var first = $("levelUpSheet").querySelector("[data-lu]");
+    if (first) first.focus();
+  });
+}
+function luCard(attr, def, tag, desc, next, cls){
+  return '<button type="button" class="lu-card ' + (cls || "") + '" data-lu="' + attr + '">' +
+    '<span class="lu-tag">' + tag + '</span><span class="lu-name">' + esc(def.name) + '</span>' +
+    '<span class="lu-desc">' + esc(desc) + '</span>' +
+    (next ? '<span class="lu-next">' + esc(next) + '</span>' : '') + '</button>';
+}
+function renderLevelUpModal(){
+  var st = levelUpState, u = st.u, cls = classOf(u);
+  var head = '<div class="lu-head">' + esc(u.name) + ' 升級到 Lv' + u.level + '！</div>';
+  if (st.pendingLearnId){
+    // 帶滿 2 個技能學新技能：選一個舊技能替換，或不學返回
+    var def = SKILLS[st.pendingLearnId];
+    $("levelUpSheet").innerHTML = head +
+      '<p class="lu-sub">學會<b>「' + esc(def.name) + '」</b>（TP ' + def.cost + '）：' + esc(def.desc(1)) +
+      '<br>' + esc(u.name) + '已經帶著 2 個技能，要替換掉哪一個？被替換的技能仍保留在已學會清單，編隊時可以換回來。</p>' +
+      '<div class="lu-sec"><h4>替換攜帶技能</h4><div class="lu-grid">' +
+      equippedEntries(u).map(function(e){
+        return luCard("replace:" + e.id, e.def, "TP " + e.def.cost,
+          "目前攜帶：" + skillLabel(e) + "。" + e.def.desc(e.lv),
+          "替換成「" + def.name + " Lv1」", "up");
+      }).join("") + '</div></div>' +
+      '<button type="button" class="big-btn ghost lu-back" data-lu="back">不學了，返回選擇</button>';
+    return;
+  }
+  var ch = levelUpChoices(u);
+  var html = head +
+    '<p class="lu-sub">' + esc(cls.name) + '・目前帶著 ' +
+    equippedEntries(u).map(skillLabel).join("、") +
+    '。選一個：<b>學新技能</b>，或<b>升級帶著的技能</b>（傷害／效果變強）。</p>';
+  if (ch.learn.length){
+    html += '<div class="lu-sec"><h4>學新技能' +
+      (u.equipped.length >= SKILL_CARRY_MAX ? '（帶滿 2 個，學了要替換一個舊技能）' : '') +
+      '</h4><div class="lu-grid">' +
+      ch.learn.map(function(id){
+        var d = SKILLS[id];
+        return luCard("learn:" + id, d, "TP " + d.cost, d.desc(1), "學會「" + d.name + " Lv1」");
+      }).join("") + '</div></div>';
+  }
+  if (ch.upgrade.length){
+    html += '<div class="lu-sec"><h4>升級技能</h4><div class="lu-grid">' +
+      ch.upgrade.map(function(e){
+        return luCard("up:" + e.id, e.def, "TP " + e.def.cost, e.def.desc(e.lv),
+          skillLabel(e) + " → Lv" + (e.lv+1) + "：" + e.def.desc(e.lv+1), "up");
+      }).join("") + '</div></div>';
+  }
+  if (!ch.learn.length && !ch.upgrade.length){
+    html += '<div class="lu-sec"><h4>技能已全部學會並升滿</h4><div class="lu-grid">' +
+      '<button type="button" class="lu-card up" data-lu="stat">' +
+      '<span class="lu-name">能力鍛鍊</span>' +
+      '<span class="lu-desc">HP 上限約 +9、攻擊／魔攻 +2、防禦 +1，永久提升。</span></button>' +
+      '</div></div>';
+  }
+  $("levelUpSheet").innerHTML = html;
+}
+function finishLevelUp(logHtml){
+  var st = levelUpState, u = st.u;
+  levelUpState = null;
+  $("levelUpModal").classList.add("hidden");
+  if (logHtml) addLog(logHtml, "gold");
+  sfx("levelup");
+  syncPartyState();
+  renderUnitCard(); renderTurnOrder();
+  st.resolve();
+}
+function levelUpPick(attr){
+  var st = levelUpState;
+  if (!st) return;
+  var u = st.u;
+  ensureAudio(); sfx("select");
+  if (attr === "back"){ st.pendingLearnId = null; renderLevelUpModal(); return; }
+  if (attr.indexOf("learn:") === 0){
+    var id = attr.slice(6);
+    if (u.equipped.length >= SKILL_CARRY_MAX){
+      st.pendingLearnId = id; renderLevelUpModal(); return;
+    }
+    u.learned.push({ id:id, lv:1 }); u.equipped.push(id);
+    finishLevelUp("<b>" + esc(u.name) + "</b> 學會新技能<b>「" + esc(SKILLS[id].name) + "」</b>！");
+    return;
+  }
+  if (attr.indexOf("replace:") === 0){
+    var oldId = attr.slice(8), newId = st.pendingLearnId;
+    u.learned.push({ id:newId, lv:1 });
+    u.equipped[u.equipped.indexOf(oldId)] = newId;
+    finishLevelUp("<b>" + esc(u.name) + "</b> 學會新技能<b>「" + esc(SKILLS[newId].name) +
+      "」</b>，替換掉攜帶的「" + esc(SKILLS[oldId].name) + "」（編隊時可換回）。");
+    return;
+  }
+  if (attr.indexOf("up:") === 0){
+    var e = learnedEntry(u, attr.slice(3));
+    if (e && e.lv < SKILL_MAX_LV) e.lv++;
+    finishLevelUp("<b>" + esc(u.name) + "</b> 的技能<b>「" + esc(SKILLS[e.id].name) +
+      "」</b>升級到 Lv" + e.lv + "！");
+    return;
+  }
+  if (attr === "stat"){
+    u.bonus.hp += 6; u.bonus.atk += 2; u.bonus.mag += 2; u.bonus.def += 1;
+    var base = CLASSES[u.cls], oldMax = u.maxhp;
+    u.maxhp = maxHpFor(u.cls, u.bonus.hp); u.hp += (u.maxhp - oldMax);
+    u.atk = base.atk + u.bonus.atk; u.mag = base.mag + u.bonus.mag; u.def = base.def + u.bonus.def;
+    finishLevelUp("<b>" + esc(u.name) + "</b> 能力鍛鍊：HP 上限 +" + (u.maxhp - oldMax) + "、攻擊／魔攻 +2、防禦 +1。");
+  }
+}
+async function gainExp(u, amt){
   if (u.team !== "player" || !u.alive) return;
   u.exp += amt;
   while (u.exp >= 100){
@@ -4761,7 +5446,7 @@ function gainExp(u, amt){
     var before = { hp:u.maxhp, atk:u.atk, mag:u.mag };
     applyGrowth(u, u.cls, u.level);
     var base = CLASSES[u.cls];
-    u.maxhp = base.hp + u.bonus.hp; u.hp += (u.maxhp - before.hp);
+    u.maxhp = maxHpFor(u.cls, u.bonus.hp); u.hp += (u.maxhp - before.hp);
     u.atk = base.atk + u.bonus.atk; u.def = base.def + u.bonus.def;
     u.mag = base.mag + u.bonus.mag; u.res = base.res + u.bonus.res;
     u.spd = base.spd + u.bonus.spd;
@@ -4770,6 +5455,9 @@ function gainExp(u, amt){
     spawnParticles(c.x, c.y-30, 26, "#f4dc9f", 2.6, 44, 3, -0.05);
     addLog("<b>" + esc(u.name) + "</b> 升級到 Lv" + u.level + "！", "gold");
     sfx("levelup");
+    renderUnitCard(); renderTurnOrder();
+    await sleep(420);
+    await chooseLevelUpSkill(u);   // 跳出選擇：學新技能或升級技能，玩家自己選
   }
 }
 
@@ -4829,16 +5517,24 @@ async function animateSwing(u, target){
   });
   u.swing = null; u.ox = 0; u.oy = 0;
 }
-async function animateProjectile(att, target, kind){
+async function animateProjectile(att, target, kind, fx){
   att.dir = dirToward(att.x,att.y,target.x,target.y);
+  var proj = (fx && fx.proj) || {};
+  if (fx && fx.aim){   // 狙擊／致命一箭／狙殺弩：先在目標上出現瞄準圈
+    var tc = tileCenter(target.x,target.y);
+    spawnFx("aim", tc.x, tc.y-50, 0, 26, fx.col, 1);
+  }
   if (kind==="arrow"){ att.aiming = true; await sleep(300); att.aiming = false; sfx("bow"); }
-  else { castFx(att, kind); att.swing = 0.5; sfx(kind==="fire" ? "fire" : "magic"); await sleep(220); att.swing = null; }
+  else { castFx(att, kind, 1, fx && (fx.cast || fx.col)); att.swing = 0.5; sfx(kind==="fire" ? "fire" : "magic"); await sleep(220); att.swing = null; }
   var from = tileCenter(att.x,att.y), to = tileCenter(target.x,target.y);
-  if (kind==="arrow") spawnFx("glint", from.x+12, from.y-58, 0, 10, "255,240,200");
+  if (kind==="arrow") spawnFx("glint", from.x+12, from.y-58, 0, 10, (fx && fx.col) || "255,240,200");
   var pr = { x0:from.x+10, y0:from.y-56, x1:to.x, y1:to.y-48, t:0,
-             arc: kind==="arrow" ? 46 : 26, kind:kind, curX:from.x, curY:from.y-56 };
+             arc: proj.arc != null ? proj.arc : (kind==="arrow" ? 46 : 26),
+             kind:kind, style:proj.style || null, col:fx ? fx.col : null,
+             fletch:proj.fletch || null, size:proj.size || 1,
+             curX:from.x, curY:from.y-56 };
   projectiles.push(pr);
-  await tween(kind==="arrow" ? 330 : 380, function(p){ pr.t = p; });
+  await tween(proj.dur || (kind==="arrow" ? 330 : 380), function(p){ pr.t = p; });
   projectiles.splice(projectiles.indexOf(pr),1);
 }
 function impactFx(def, crit, magic){
@@ -4853,7 +5549,7 @@ function impactFx(def, crit, magic){
   sfx(crit ? "crit" : magic ? "magicHit" : "hit");
 }
 async function applyDamage(att, def, calc, tok){
-  if (att.team === def.team) return false;   // 絕對不誤傷自己人（範圍／濺射／反擊的最後防線）
+  if (att.team === def.team) return 0;   // 絕對不誤傷自己人（範圍／濺射／反擊的最後防線）
   if (def.team === "enemy") def.fogRevealed = true;   // 被打中（或被閃開）就現形一回合
   if (att.team === "enemy") att.fogRevealed = true;
   var c = tileCenter(def.x,def.y);
@@ -4861,9 +5557,9 @@ async function applyDamage(att, def, calc, tok){
     addFloater(c.x, c.y-88, "MISS", "#cfd6f2", false);
     addLog("<b>"+esc(att.name)+"</b> 的攻擊被 <b>"+esc(def.name)+"</b> 閃開了。", "");
     sfx("miss");
-    gainExp(att, 6);
+    await gainExp(att, 6);
     await sleep(300);
-    return false;
+    return 0;
   }
   var crit = Math.random()*100 < calc.crit;
   var dmg = crit ? Math.round(calc.dmg*1.5) : calc.dmg;
@@ -4876,6 +5572,14 @@ async function applyDamage(att, def, calc, tok){
          (calc.flank==="back"?"（背擊）":calc.flank==="side"?"（側擊）":"") + "。", att.team==="player"?"good":"bad");
   renderUnitCard(); renderTurnOrder();
   await sleep(360);
+  if (def.boss && def.hp > 0 && !def.enraged && def.hp <= def.maxhp/2){
+    def.enraged = true; def.atk += 3; def.spd += 1;   // 半血怒髮衝冠（只觸發一次）
+    addFloater(c.x, c.y-126, "怒髮衝冠！", "#ff3b30", true, "weak");
+    addLog("<b>黑鐵將軍沃爾夫</b>怒髮衝冠！攻擊 +3、速度 +1——決戰進入最危險的階段。", "bad");
+    sfx("crit"); G.shake = Math.max(G.shake, 6);
+    renderUnitCard(); renderTurnOrder();
+    await sleep(420);
+  }
   if (def.hp <= 0 && def.alive){
     def.alive = false;
     if (def.team==="enemy" && att.team==="player") G.stats.kills++;
@@ -4886,101 +5590,198 @@ async function applyDamage(att, def, calc, tok){
     spawnParticles(c.x, c.y-40, 30, def.team==="player"?"#9fd0ff":"#ffb0b0", 2.8, 42, 3.2, -0.03);
     await tween(520, function(p){ def.alpha = 1-p; def.oy = p*10; });
     def.alpha = 0; def.oy = 0;
-    gainExp(att, 42);
+    await gainExp(att, 42);
   } else {
-    gainExp(att, 18);
-    gainExp(def, 8);
+    await gainExp(att, 18);
+    await gainExp(def, 8);
   }
   renderUnitCard(); renderTurnOrder(); updateTopBar();
-  return true;
+  return dmg;
 }
-async function applyHeal(healer, target, amount){
+async function applyHeal(healer, target, amount, healProfile){
+  // healProfile：治療特效顏色依技能（群體治癒綠、聖光治癒金、黑鐵軍魂暗紅）
+  var hp2 = healProfile || { col:"168,240,190", floater:"#7fe0a8", part:"#9be8b0" };
   if (healer.team === "enemy") healer.fogRevealed = true;
   if (target.team === "enemy") target.fogRevealed = true;
   var actual = Math.min(amount, target.maxhp - target.hp);
   target.hp += actual;
-  healFx(target);
+  healFx(target, hp2.col);
   var c = tileCenter(target.x,target.y);
   for (var i=0;i<16;i++){
     particles.push({ x:c.x+(Math.random()-.5)*36, y:c.y-6-Math.random()*16,
       vx:0, vy:-1.1-Math.random()*.8, life:38, maxLife:38,
-      color: i%3 ? "#9be8b0" : "#ffe9b8", size:2.8, grav:-0.02 });
+      color: i%3 ? hp2.part : "#ffe9b8", size:2.8, grav:-0.02 });
   }
-  addFloater(c.x, c.y-90, "+" + actual, "#7fe0a8", false);
-  addLog("<b>"+esc(healer.name)+"</b> 治療 <b>"+esc(target.name)+"</b>，回復 <b>"+actual+"</b> HP。", "good");
+  addFloater(c.x, c.y-90, "+" + actual, hp2.floater, false);
+  addLog("<b>"+esc(healer.name)+"</b> 治療 <b>"+esc(target.name)+"</b>，回復 <b>"+actual+"</b> HP。",
+    healer.team==="player" ? "good" : "bad");
   sfx("heal");
   renderUnitCard();
   await sleep(420);
 }
 
 /* ================= 執行行動 ================= */
-async function executeAction(att, action, target, tok){
+async function executeAction(att, action, target, tok, skillId){
   if (att.team === "enemy") att.fogRevealed = true;   // 出手就現形
   var cls = classOf(att);
-  if (action==="skill") att.tp = Math.max(0, att.tp - cls.skill.cost);
+  var entry = action === "skill"
+    ? (equippedEntries(att).filter(function(e){ return e.id === skillId; })[0] || equippedEntries(att)[0])
+    : null;
+  var def = entry ? entry.def : null;
+  var fx = skillFx(entry);   // 每個技能專屬特效（SKILL_FX）
+  if (entry) att.tp = Math.max(0, att.tp - def.cost);
   renderUnitCard();
   if (action==="heal" || (action==="attack" && cls.healer)){
     att.dir = dirToward(att.x,att.y,target.x,target.y);
     castFx(att, "heal");
     att.swing = 0.5; await sleep(240); att.swing = null;
     await applyHeal(att, target, healAmount(att,1));
-    gainExp(att, 22);
+    await gainExp(att, 22);
     return;
   }
-  if (action==="skill" && att.cls==="cleric"){
-    castFx(att, "heal", 1.55);
+  if (entry && def.kind === "healAlly"){
+    // 聖光治癒：金色魔法陣＋目標聖光新星＋金色光柱（與群體治癒的綠光不同）
+    att.dir = dirToward(att.x,att.y,target.x,target.y);
+    castFx(att, "heal", 1, fx && (fx.cast || fx.col));
+    att.swing = 0.5; sfx("heal"); await sleep(240); att.swing = null;
+    if (fx && fx.shape){
+      var hc = tileCenter(target.x,target.y);
+      spawnFx(fx.shape, hc.x, hc.y-50, 0, 20, fx.col, fx.scale||1);
+    }
+    await applyHeal(att, target, healAmount(att, healMultAt(def, entry.lv)), fx && fx.heal);
+    await gainExp(att, 24);
+    return;
+  }
+  if (entry && def.kind === "bossHeal"){
+    // 黑鐵軍魂：沃爾夫低血補血——自己 18% HP、相鄰隊友各 10% HP，每場最多 3 次
+    att.bossHealUses = (att.bossHealUses || 0) + 1;
+    castFx(att, "heal", 1.55, fx && (fx.cast || fx.col));   // 暗紅魔法陣
+    att.swing = 0.5; sfx("heal"); await sleep(260); att.swing = null;
+    var bc = tileCenter(att.x, att.y);
+    spawnFx("blood", bc.x, bc.y+8, 0, 30, fx ? fx.col : "205,42,55", fx ? fx.scale : 1.3);   // 暗紅血光
+    spawnRising(bc.x, bc.y, 18, "#e84858", 52);
+    addFloater(bc.x, bc.y-110, def.name + "！", (fx && fx.floater) || "#ff8a7a", true);
+    addLog("<b>" + esc(att.name) + "</b> 施放頭目技<b>「" + esc(def.name) + "」</b>補血！" +
+      "（本場還能施放 " + Math.max(0, def.maxUses - att.bossHealUses) + " 次）", "bad");
+    await applyHeal(att, att, Math.round(att.maxhp * def.healPct), fx && fx.heal);
+    var nearAllies = aliveUnits(att.team).filter(function(a){
+      return a !== att && dist(att.x,att.y,a.x,a.y)===1 && a.hp<a.maxhp;
+    });
+    for (var bi=0;bi<nearAllies.length;bi++)
+      await applyHeal(att, nearAllies[bi], Math.round(nearAllies[bi].maxhp * def.allyHealPct), fx && fx.heal);
+    renderUnitCard(); renderTurnOrder();
+    return;
+  }
+  if (entry && def.kind === "groupHeal"){
+    castFx(att, "heal", 1.55, fx && (fx.cast || fx.col));   // 綠色大魔法陣
     att.swing = 0.5; sfx("heal"); await sleep(260); att.swing = null;
     var allies = aliveUnits(att.team).filter(function(a){
       return dist(att.x,att.y,a.x,a.y)<=2 && a.hp<a.maxhp;
     });
-    for (var i=0;i<allies.length;i++) await applyHeal(att, allies[i], healAmount(att,.75));
-    gainExp(att, 26);
+    for (var i=0;i<allies.length;i++)
+      await applyHeal(att, allies[i], healAmount(att, healMultAt(def, entry.lv)), fx && fx.heal);
+    await gainExp(att, 26);
     return;
   }
-  if (action==="skill" && att.cls==="axe"){
-    var foes = targetsFrom(att, {x:att.x,y:att.y}, "skill");
+  if (entry && def.kind === "self"){
+    castFx(att, "heal", 1.3, fx && (fx.cast || fx.col));
+    att.swing = 0.5; sfx("heal"); await sleep(260); att.swing = null;
+    var c0 = tileCenter(att.x, att.y);
+    var notes = [];
+    if (!att.skillBuffs[entry.id] && def.buff){
+      att.skillBuffs[entry.id] = true;
+      var buff = buffAt(def, entry.lv);
+      Object.keys(buff).forEach(function(k){
+        att[k] += buff[k];
+        notes.push({ atk:"攻擊", def:"防禦", spd:"速度", move:"移動" }[k] + " +" + buff[k]);
+      });
+    }
+    var healAmt = Math.min(Math.round(att.maxhp * healPctAt(def, entry.lv)), att.maxhp - att.hp);
+    if (healAmt > 0){ att.hp += healAmt; notes.push("HP +" + healAmt); }
+    if (fx && fx.shape){
+      // 獸王咆哮＝橙色音波環＋塵土；疾風步＝青綠風痕＋上升粒子
+      spawnFx(fx.shape, c0.x, fx.shape==="roar" ? c0.y+8 : c0.y-50,
+        fx.shape==="streak" ? -.5 : 0, 24, fx.col, fx.scale||1);
+      spawnFx("ring", c0.x, c0.y+8, 0, 20, fx.col, 1.05);
+      if (fx.part) spawnParticles(c0.x, c0.y-24, fx.part.n, fx.part.c, fx.part.sp, fx.part.life, fx.part.size, fx.part.grav);
+    } else healFx(att);
+    addFloater(c0.x, c0.y-96, def.name + "！", (fx && fx.floater) || "#ffe9b8", true);
+    addLog("<b>" + esc(att.name) + "</b> 施放<b>「" + esc(def.name) + "」</b>" +
+      (notes.length ? "：" + notes.join("、") : "") + "。", "good");
+    renderUnitCard(); renderTurnOrder();
+    await sleep(380);
+    await gainExp(att, 14);
+    return;
+  }
+  if (entry && def.kind === "aoe"){
+    var foes = targetsFrom(att, {x:att.x,y:att.y}, "skill", entry);
     if (foes.length) att.dir = dirToward(att.x,att.y,foes[0].x,foes[0].y);
     sfx("swing");
     var ac0 = tileCenter(att.x,att.y);
-    spawnFx("spin", ac0.x, ac0.y-48, 0, 26, "255,176,96");
+    // 範圍技中心特效依技能：旋風斬旋轉刀光（橙／沃爾夫暗紅大一號）、
+    // 橫掃槍藍色旋掃、震地波地面裂紋、神聖新星金色放射
+    var centerKind = (fx && fx.center) || "spin";
+    spawnFx(centerKind, ac0.x, centerKind==="quake" ? ac0.y+8 : ac0.y-48, 0, 28,
+      (fx && fx.col) || def.fxColor || "255,176,96", (fx && fx.centerScale) || 1);
     var spin = tween(420, function(p){ att.swing = p; });
     await sleep(190);
     for (var j=0;j<foes.length;j++){
       if (!foes[j].alive) continue;
-      attackFx(att, foes[j]);
-      await applyDamage(att, foes[j], calcCombat(att, foes[j], skillOpts(att)), tok);
+      attackFx(att, foes[j], fx);
+      await applyDamage(att, foes[j], calcCombat(att, foes[j], skillOptsFor(att, entry)), tok);
     }
     await spin; att.swing = null;
     return;
   }
-  // 單體攻擊 / 技能
-  var opts = action==="skill" ? skillOpts(att) : {};
+  // 單體攻擊 / 單體或濺射技能
+  var opts = entry ? skillOptsFor(att, entry) : {};
   var hits = opts.hits || 1;
-  var ranged = att.cls==="archer" || att.cls==="crossbow" || att.cls==="mage";
+  var fxKind = entry ? (def.fx || null)
+    : (att.cls==="archer" || att.cls==="crossbow") ? "arrow"
+    : att.cls==="mage" ? "magic" : null;
+  var totalDealt = 0;
   for (var h=0; h<hits; h++){
     if (!target.alive) break;
-    if (ranged){
-      await animateProjectile(att, target, (att.cls==="archer" || att.cls==="crossbow") ? "arrow" : (action==="skill" ? "fire" : "magic"));
+    if (fxKind){
+      await animateProjectile(att, target, fxKind, fx);
+      if (fx) attackFx(att, target, fx, h);   // 投射物命中形狀也依技能
     } else {
       sfx("swing");
       var swingP = animateSwing(att, target);
       await sleep(150);
-      attackFx(att, target);
+      attackFx(att, target, fx, h);
       await swingP;
     }
-    await applyDamage(att, target, calcCombat(att, target, opts), tok);
+    totalDealt += await applyDamage(att, target, calcCombat(att, target, opts), tok);
     if (tok !== G.battleToken) return;
   }
-  // 火球濺射
-  if (action==="skill" && att.cls==="mage"){
+  // 濺射（火球術／箭雨／爆裂弩箭／雷霆）：波及目標相鄰敵人
+  if (entry && def.kind === "splash"){
     var splash = aliveUnits(target.team).filter(function(e){
       return e !== target && e.alive && e.team !== att.team && dist(target.x,target.y,e.x,e.y)===1;
     });
-    for (var s=0;s<splash.length;s++){
-      var sc = tileCenter(splash[s].x,splash[s].y);
-      spawnFx("ring", sc.x, sc.y+8, 0, 16, "255,166,88", .95);
-      spawnParticles(sc.x, sc.y-30, 16, "#ffb060", 2.6, 26, 3.2, 0.1);
-      await applyDamage(att, splash[s], calcCombat(att, splash[s], { mult:0.7 }), tok);
+    for (var si=0;si<splash.length;si++){
+      var sc = tileCenter(splash[si].x,splash[si].y);
+      // 濺射特效依技能：火球／爆裂火焰、箭雨落箭、雷霆閃電
+      if (fx && fx.splashShape)
+        spawnFx(fx.splashShape, sc.x, fx.splashShape==="flame" ? sc.y-24 : sc.y-50, 0, 18, fx.col, .92);
+      spawnFx("ring", sc.x, sc.y+8, 0, 16, (fx && fx.col) || "255,166,88", .95);
+      spawnParticles(sc.x, sc.y-30, 16, (fx && fx.part && fx.part.c) || "#ffb060", 2.6, 26, 3.2, 0.1);
+      totalDealt += await applyDamage(att, splash[si],
+        calcCombat(att, splash[si], { mult:splashAt(def, entry.lv), magic:def.magic }), tok);
+    }
+  }
+  // 吸血（血怒斬）：回復造成傷害的一部分
+  if (entry && def.drain && totalDealt > 0 && att.alive){
+    var drainHeal = Math.min(Math.round(totalDealt * def.drain), att.maxhp - att.hp);
+    if (drainHeal > 0){
+      att.hp += drainHeal;
+      var dc = tileCenter(att.x, att.y);
+      spawnRising(dc.x, dc.y, 14, "#ff5a68", 40);   // 血怒斬：血紅粒子回流
+      addFloater(dc.x, dc.y-96, "+" + drainHeal, "#ff8a92", true);
+      addLog("<b>" + esc(att.name) + "</b> 以「" + esc(def.name) + "」回復 <b>" + drainHeal + "</b> HP。", "good");
+      renderUnitCard();
+      await sleep(320);
     }
   }
   // 反擊（僅普通攻擊）
@@ -5061,9 +5862,10 @@ async function aiTurn(u, tok){
       if (!u.boss) baseScore -= dist(dest.x,dest.y,boss.x,boss.y)*1.6;
       else if (!allies.some(function(a){ return a!==u && dist(dest.x,dest.y,a.x,a.y)<=3; })) baseScore -= 10;
     }
-    function consider(action, target, score){
+    function consider(action, target, score, skillId){
       var total = baseScore + score;
-      if (!best || total > best.score) best = { dest:dest, action:action, target:target, score:total };
+      if (!best || total > best.score)
+        best = { dest:dest, action:action, target:target, score:total, skillId:skillId || null };
     }
     function targetBonus(foe, calc){
       var b = 0;
@@ -5088,13 +5890,16 @@ async function aiTurn(u, tok){
         if (style==="coordinated" && ally.boss) score += 30;           // 優先保頭目
         consider("heal", ally, score);
       });
-      if (u.tp >= classOf(u).skill.cost){
+      var healEntry = equippedEntries(u)[0];
+      if (healEntry && u.tp >= healEntry.def.cost && healEntry.def.kind === "groupHeal"){
         var injured = aliveUnits(u.team).filter(function(a){
           return dist(dest.x,dest.y,a.x,a.y)<=2 && a.hp<a.maxhp;
         });
         if (injured.length >= 2){
-          var totalHeal = injured.reduce(function(s,a){ return s+Math.min(healAmount(u,.75), a.maxhp-a.hp); },0);
-          consider("skill", null, totalHeal*P.groupHeal - 4);
+          var totalHeal = injured.reduce(function(s,a){
+            return s+Math.min(healAmount(u, healMultAt(healEntry.def, healEntry.lv)), a.maxhp-a.hp);
+          },0);
+          consider("skill", null, totalHeal*P.groupHeal - 4, healEntry.id);
         }
       }
     } else {
@@ -5106,33 +5911,51 @@ async function aiTurn(u, tok){
           + targetBonus(foe, ed.calc);
         consider("attack", foe, score);
       });
-      if (u.tp >= classOf(u).skill.cost){
-        var opts = skillOpts(u);
+      // 逐一評估帶著的技能（沃爾夫有黑鐵旋風斬＋黑鐵軍魂兩個頭目技）
+      equippedEntries(u).forEach(function(skillEntry){
+        if (u.tp < skillEntry.def.cost) return;
+        var opts = skillOptsFor(u, skillEntry);
         var conserve = u.tp >= 5 ? 0 : P.conserve;
-        if (u.cls==="axe"){
-          var adj = targetsFrom(u, dest, "skill");
+        if (skillEntry.def.kind === "bossHeal"){
+          // 黑鐵軍魂：HP 掉到 60% 以下、次數未用完就優先補血（自己＋相鄰隊友），
+          // 分數壓過一般攻擊與旋風斬，讓決戰不要集火幾輪就收掉；
+          // 站位偏好靠近受傷隊友、不要跑太遠。
+          var hpFrac = u.hp / u.maxhp;
+          if (hpFrac <= skillEntry.def.trigger &&
+              (u.bossHealUses || 0) < skillEntry.def.maxUses){
+            var allyHeal = allies.filter(function(a){
+              return a !== u && dist(dest.x,dest.y,a.x,a.y)===1 && a.hp<a.maxhp;
+            }).reduce(function(s,a){
+              return s + Math.min(Math.round(a.maxhp*skillEntry.def.allyHealPct), a.maxhp-a.hp);
+            },0);
+            consider("skill", null,
+              62 + (1-hpFrac)*90 + allyHeal*1.2 - dest.cost*3, skillEntry.id);
+          }
+        } else if (skillEntry.def.kind === "aoe"){
+          var adj = targetsFrom(u, dest, "skill", skillEntry);
           if (adj.length){
             var sum = adj.reduce(function(s,foe){
               var ed2 = expectedDamage(u, foe, dest, opts);
               return s + ed2.exp + (ed2.kill?26:0) + targetBonus(foe, ed2.calc);
             },0);
-            consider("skill", null, sum - conserve);
+            consider("skill", null, sum - conserve + (u.boss && adj.length >= 2 ? 18 : 0), skillEntry.id);   // 沃爾夫：兩人以上貼身就放黑鐵旋風斬
           }
-        } else {
-          targetsFrom(u, dest, "skill").forEach(function(foe){
+        } else if (skillEntry.def.kind === "single" || skillEntry.def.kind === "splash"){
+          targetsFrom(u, dest, "skill", skillEntry).forEach(function(foe){
             var ed = expectedDamage(u, foe, dest, opts);
             var extra = 0;
-            if (u.cls==="mage"){
+            if (skillEntry.def.kind === "splash"){
               aliveUnits("player").forEach(function(other){
                 if (other!==foe && dist(foe.x,foe.y,other.x,other.y)===1)
-                  extra += expectedDamage(u, other, dest, {mult:.7}).exp;
+                  extra += expectedDamage(u, other, dest,
+                    { mult:splashAt(skillEntry.def, skillEntry.lv), magic:skillEntry.def.magic }).exp;
               });
             }
             consider("skill", foe, ed.exp + extra + (ed.kill?P.kill:0) + ed.calc.adv*P.adv
-              + targetBonus(foe, ed.calc) - conserve);
+              + targetBonus(foe, ed.calc) - conserve, skillEntry.id);
           });
         }
-      }
+      });
     }
   });
   if (!best || best.score < 4){
@@ -5187,7 +6010,7 @@ async function aiTurn(u, tok){
   if (best.dest && best.dest.path.length) await animateMove(u, best.dest.path, tok);
   if (tok !== G.battleToken || !u.alive) return;
   if (best.action){
-    await executeAction(u, best.action, best.target, tok);
+    await executeAction(u, best.action, best.target, tok, best.skillId);
   } else {
     var nearest = aliveUnits("player").sort(function(a,b){
       return dist(u.x,u.y,a.x,a.y)-dist(u.x,u.y,b.x,b.y);
@@ -5219,6 +6042,9 @@ function startBattle(){
   addLog("地形：<b>" + esc(G.stage.land || G.stage.short) + "</b>。勝利條件：" + esc(G.stage.objective) + "。", "");
   addLog("天氣：<b>" + esc(weatherLabel()) + "</b> — " + esc(WEATHERS[G.weather].desc) + "。", "gold");
   if (G.stage.aiDesc) addLog("敵方行動：<b>" + esc(G.stage.aiDesc) + "</b>", "bad");
+  addLog("技能消耗 <b>TP 3～5</b>，不能每回合放：每回合開始 +1、<b>待機休息再 +1</b>，或用道具<b>魔力藥</b>一次補 3 點。", "");
+  addLog("敵方等級 <b>Lv" + G.enemyDisplayLevel + "</b>（我方平均 Lv" +
+    (Math.round(G.partyAvgLevel*10)/10) + "）：敵人等級與數值會隨我方等級調整，練得越高等敵人越強。", "bad");
   if (G.weather === "fog")
     addLog("濃霧籠罩戰場，敵人只剩霧影與<b>？</b>提示。靠近到 <b>2 格內</b>才會現形，霧的濃淡每回合都可能變化。", "bad");
   showToast(G.stage.name + "・" + weatherLabel(), 2400);
@@ -5329,7 +6155,7 @@ async function nextTurn(tok){
   G.inspect = u;
   G.hasMoved = false; G.origin = { x:u.x, y:u.y }; G.lastPath = [];
   G.pendingAction = null; G.pendingTarget = null; G.targets = null; G.splashTiles = null;
-  u.tp = Math.min(5, u.tp + 1);
+  u.tp = Math.min(5, u.tp + (u.boss ? 2 : 1));   // 每回合 +1（沃爾夫 +2）；技能耗 3～5，放完要集幾回合或待機休息補
   updateTopBar(); renderTurnOrder(); renderUnitCard();
   if (u.team === "player"){
     G.mode = "command";
@@ -5489,23 +6315,32 @@ async function undoMove(){
   G.mode = "move"; G.moves = computeMoves(u);
   renderActionPanel();
 }
-function chooseTargetMode(action){
+function chooseTargetMode(action, skillId){
   var u = G.active;
-  if (action==="skill" && u.tp < classOf(u).skill.cost) return;
+  var entry = null;
+  if (action === "skill"){
+    entry = equippedEntries(u).filter(function(e){ return e.id === skillId; })[0] || equippedEntries(u)[0];
+    if (!entry || u.tp < entry.def.cost) return;
+    G.pendingSkillId = entry.id;
+  } else {
+    G.pendingSkillId = null;
+  }
   G.pendingAction = action;
   G.pendingTarget = null; G.splashTiles = null;
-  G.targets = targetsFrom(u, {x:u.x,y:u.y}, action);
-  if (isSelfAoE(u, action)){
+  G.targets = targetsFrom(u, {x:u.x,y:u.y}, action, entry);
+  if (isSelfAoE(u, action, entry)){
     G.mode = "forecast";
     G.splashTiles = {};
-    if (u.cls==="axe"){
+    if (entry.def.kind === "aoe"){
       DIRS.forEach(function(d){
         var x=u.x+d.dx, y=u.y+d.dy;
         if (inBounds(x,y)) G.splashTiles[key(x,y)] = true;
       });
-    } else {
+    } else if (entry.def.kind === "groupHeal"){
       for (var x=0;x<COLS;x++) for (var y=0;y<ROWS;y++)
         if (dist(u.x,u.y,x,y)<=2) G.splashTiles[key(x,y)] = true;
+    } else {
+      G.splashTiles[key(u.x,u.y)] = true;
     }
   } else {
     G.mode = action;
@@ -5517,7 +6352,8 @@ function selectTarget(target){
   G.pendingTarget = target;
   G.inspect = target;
   G.mode = "forecast";
-  G.splashTiles = (G.pendingAction==="skill" && G.active.cls==="mage") ? splashTilesFor(target) : null;
+  var entry = G.pendingAction === "skill" ? pendingEntry(G.active) : null;
+  G.splashTiles = (entry && entry.def.kind === "splash") ? splashTilesFor(target) : null;
   var c = tileCenter(target.x, target.y);
   triggerRipple(c.x, c.y-20);
   sfx("select");
@@ -5525,10 +6361,10 @@ function selectTarget(target){
 }
 async function confirmAction(){
   var u = G.active, tok = G.battleToken;
-  var action = G.pendingAction, target = G.pendingTarget;
+  var action = G.pendingAction, target = G.pendingTarget, skillId = G.pendingSkillId;
   G.mode = "anim"; G.targets = null; G.splashTiles = null;
   renderActionPanel();
-  await executeAction(u, action, target, tok);
+  await executeAction(u, action, target, tok, skillId);
   if (tok !== G.battleToken) return;
   renderUnitCard();
   endTurn(tok);
@@ -5539,13 +6375,29 @@ function waitAction(){
   renderActionPanel();
 }
 function chooseFacing(dir){
-  if (G.active) G.active.dir = dir;
-  sfx("select");
+  if (G.mode !== "facing" || !G.active) return;
+  var u = G.active;
+  u.dir = dir;
+  /* 待機＝休息（chang 定）：放棄攻擊、選好面向結束回合，額外回復
+     TP +1（上限 5），讓技能變成要規劃的資源；「結束回合」不回 TP。 */
+  var gained = Math.min(1, 5 - u.tp);
+  u.tp += gained;
+  if (gained > 0){
+    var c = tileCenter(u.x, u.y);
+    addFloater(c.x, c.y-96, "TP +" + gained, "#6db3ff", true);
+    addLog("<b>" + esc(u.name) + "</b> 待機休息，TP +" + gained + "（現有 " + u.tp + " / 5）。", "good");
+    sfx("heal");
+  } else {
+    addLog("<b>" + esc(u.name) + "</b> 待機休息（TP 已滿）。", "");
+    sfx("select");
+  }
+  G.mode = "anim";
+  renderUnitCard(); renderTurnOrder();
   endTurn(G.battleToken);
 }
 function cancelToAction(){
   G.mode = "action"; G.targets = null; G.splashTiles = null;
-  G.pendingAction = null; G.pendingTarget = null;
+  G.pendingAction = null; G.pendingTarget = null; G.pendingSkillId = null;
   G.inspect = G.active;
   renderUnitCard(); renderActionPanel();
 }
@@ -5645,7 +6497,7 @@ function renderBattleHud(){
   var fcls = classOf(foe);
   var hit = null, crit = null, weak = false;
   if (cur.team === "player" && cur !== foe){
-    var opts = G.pendingAction==="skill" ? skillOpts(cur) : {};
+    var opts = G.pendingAction==="skill" && pendingEntry(cur) ? skillOptsFor(cur, pendingEntry(cur)) : {};
     var calc = calcCombat(cur, foe, opts);
     hit = calc.hit; crit = calc.crit; weak = calc.adv === 1;
   } else if (cur.team === "enemy" && G.inspect && G.inspect.team === "player"){
@@ -5668,27 +6520,30 @@ function renderBattleHud(){
 }
 /* ================= 遊戲內指令選單（靠邊停放／移動時頂部細條・滑鼠／觸控／鍵盤） ================= */
 var ITEMS = {
-  potion: { name:"傷藥", ico:"藥", desc:"回復自身 HP 16", use:function(u){ return Math.min(16, u.maxhp-u.hp); } },
-  ether:  { name:"魔力藥", ico:"魔", desc:"自身 TP +2", use:function(u){ return Math.min(2, 5-u.tp); } }
+  potion: { name:"傷藥", ico:"藥", desc:"回復自身 HP 26", use:function(u){ return Math.min(26, u.maxhp-u.hp); } },
+  ether:  { name:"魔力藥", ico:"魔", desc:"自身 TP +3", use:function(u){ return Math.min(3, 5-u.tp); } }
 };
 function cmdItems(){
   var u = G.active;
   if (!u || u.team !== "player" || G.phase !== "battle" || G.dialogue) return null;
   var cls = classOf(u);
   var atkTargets = targetsFrom(u,{x:u.x,y:u.y}, cls.healer ? "heal" : "attack");
-  var skillTargets = targetsFrom(u,{x:u.x,y:u.y}, "skill");
-  var canSkill = u.tp >= cls.skill.cost && skillTargets.length > 0;
-  var skillNote = u.tp < cls.skill.cost ? "TP " + u.tp + "/" + cls.skill.cost
-    : skillTargets.length===0 ? "無對象" : "TP " + cls.skill.cost;
   function mainItems(withMove){
     var items = [];
     if (withMove) items.push({ id:"move", ico:"移", label:"移動", note:"藍格" });
     items.push({ id:"attack", ico:cls.healer?"治":"攻", label:cls.healer?"治療":"攻擊",
       note: atkTargets.length ? atkTargets.length + " 名" : "無對象", disabled:!atkTargets.length });
-    items.push({ id:"skill", ico:"技", label:cls.skill.name, note:skillNote, disabled:!canSkill });
-    items.push({ id:"item", ico:"具", label:"道具", note:"傷藥×" + G.items.potion });
-    items.push({ id:"wait", ico:"待", label:"待機", note:"選面向" });
-    items.push({ id:"endturn", ico:"終", label:"結束回合", note:"" });
+    equippedEntries(u).forEach(function(e){
+      var tgts = targetsFrom(u,{x:u.x,y:u.y}, "skill", e);
+      var can = u.tp >= e.def.cost && tgts.length > 0;
+      items.push({ id:"skill:" + e.id, ico:"技", label:skillLabel(e),
+        note: u.tp < e.def.cost ? "TP " + u.tp + "/" + e.def.cost
+          : tgts.length===0 ? "無對象" : "TP " + e.def.cost,
+        disabled:!can });
+    });
+    items.push({ id:"item", ico:"具", label:"道具", note:"傷藥×" + G.items.potion + "・魔力藥×" + G.items.ether });
+    items.push({ id:"wait", ico:"待", label:"待機", note:"休息 TP+1" });
+    items.push({ id:"endturn", ico:"終", label:"結束回合", note:"不回 TP" });
     return items;
   }
   if (G.mode === "command") return { title:u.name + "・指令", items:mainItems(true) };
@@ -5702,14 +6557,15 @@ function cmdItems(){
     return { title:u.name + "・行動確認", items:items };
   }
   if (G.mode === "item") return { title:"道具（結束回合）", items:[
-    { id:"potion", ico:"藥", label:"傷藥", note:"HP+16・×" + G.items.potion,
+    { id:"potion", ico:"藥", label:"傷藥", note:"HP+26・×" + G.items.potion,
       disabled: G.items.potion<=0 || u.hp>=u.maxhp },
-    { id:"ether", ico:"魔", label:"魔力藥", note:"TP+2・×" + G.items.ether,
+    { id:"ether", ico:"魔", label:"魔力藥", note:"TP+3・×" + G.items.ether,
       disabled: G.items.ether<=0 || u.tp>=5 },
     { id:"back", ico:"返", label:"返回", note:"Esc" }
   ]};
   if (G.mode === "attack" || G.mode === "skill" || G.mode === "heal"){
-    var isHeal = G.pendingAction==="heal" || (G.pendingAction==="attack" && cls.healer);
+    var isHeal = G.pendingAction==="heal" || (G.pendingAction==="attack" && cls.healer) ||
+      (G.pendingAction==="skill" && pendingEntry(u) && pendingEntry(u).def.kind === "healAlly");
     var tItems = (G.targets||[]).map(function(t){
       var adv = isHeal ? 0 : advantage(u.cls, t.cls);
       return { id:"target:" + t.id, ico:classOf(t).glyph, label:t.name,
@@ -5723,7 +6579,7 @@ function cmdItems(){
     { id:"detail", ico:"詳", label:"詳細資訊", note:"Y" },
     { id:"back", ico:"返", label:"返回", note:"Esc" }
   ]};
-  if (G.mode === "facing") return { title:"選擇面朝方向", items:DIRS.map(function(d,i){
+  if (G.mode === "facing") return { title:"休息・選擇面朝方向（TP+1）", items:DIRS.map(function(d,i){
     return { id:"face:" + i, ico:d.arrow, label:d.name + "方", note:"" };
   })};
   return null;
@@ -5745,32 +6601,38 @@ function terrainWeatherNotes(att, t, c){
 function forecastStripHtml(){
   var u = G.active, cls = classOf(u), t = G.pendingTarget;
   if (!u) return "";
-  if (G.pendingAction==="skill" && u.cls==="axe" && G.targets){
+  var entry = G.pendingAction === "skill" ? pendingEntry(u) : null;
+  if (entry && entry.def.kind === "aoe" && G.targets){
     var rows = G.targets.map(function(f){
-      var c = calcCombat(u, f, skillOpts(u));
+      var c = calcCombat(u, f, skillOptsFor(u, entry));
       return '<span>' + esc(f.name) + ' <b>' + c.dmg + '</b> 傷害・命中 <b>' + c.hit + '%</b></span>';
     }).join("");
-    return '<div class="cf-vs">旋風斬（TP ' + cls.skill.cost + '）・不被反擊</div>' +
+    return '<div class="cf-vs">' + esc(skillLabel(entry)) + '（TP ' + entry.def.cost + '）・不被反擊</div>' +
       '<div class="cf-nums">' + rows + '</div>';
   }
-  if (G.pendingAction==="skill" && u.cls==="cleric" && G.targets){
+  if (entry && entry.def.kind === "groupHeal" && G.targets){
     var rows2 = G.targets.map(function(a){
       return '<span>' + esc(a.name) + ' <b>+' +
-        Math.min(healAmount(u,.75), a.maxhp-a.hp) + '</b></span>';
+        Math.min(healAmount(u, healMultAt(entry.def, entry.lv)), a.maxhp-a.hp) + '</b></span>';
     }).join("");
-    return '<div class="cf-vs">群體治癒（TP ' + cls.skill.cost + '）</div>' +
+    return '<div class="cf-vs">' + esc(skillLabel(entry)) + '（TP ' + entry.def.cost + '）</div>' +
       '<div class="cf-nums">' + rows2 + '</div>';
   }
+  if (entry && entry.def.kind === "self"){
+    return '<div class="cf-vs">' + esc(skillLabel(entry)) + '（TP ' + entry.def.cost + '）</div>' +
+      '<div class="cf-nums"><span>' + esc(entry.def.desc(entry.lv)) + '</span></div>';
+  }
   if (!t) return "";
-  var isHeal = G.pendingAction==="heal" || (G.pendingAction==="attack" && cls.healer);
+  var isHeal = G.pendingAction==="heal" || (G.pendingAction==="attack" && cls.healer) ||
+    (entry && entry.def.kind === "healAlly");
   if (isHeal){
-    var amt = Math.min(healAmount(u,1), t.maxhp-t.hp);
+    var amt = Math.min(healAmount(u, entry ? healMultAt(entry.def, entry.lv) : 1), t.maxhp-t.hp);
     return '<div class="cf-vs">' + esc(u.name) + ' → ' + esc(t.name) +
       '<span class="adv-badge good">治療</span></div>' +
       '<div class="cf-nums"><span>回復 <b>+' + amt + ' HP</b></span>' +
       '<span>' + esc(t.name) + ' HP <b>' + t.hp + ' / ' + t.maxhp + '</b></span></div>';
   }
-  var opts = G.pendingAction==="skill" ? skillOpts(u) : {};
+  var opts = entry ? skillOptsFor(u, entry) : {};
   var c = calcCombat(u, t, opts);
   var counter = counterInfo(u, t, G.pendingAction);
   var badge = c.adv===1 ? '<span class="adv-badge good">Weak! 克制 ▲</span>'
@@ -5782,13 +6644,14 @@ function forecastStripHtml(){
   if (c.flank==="back") notes.push("<b>背擊</b> ×1.2");
   if (c.flank==="side") notes.push("<b>側擊</b> ×1.1");
   notes = notes.concat(terrainWeatherNotes(u, t, c));
-  if (G.pendingAction==="skill") notes.push("技能不被反擊・TP " + cls.skill.cost);
-  var dmgText = opts.hits ? c.dmg + " × " + opts.hits + " 次" : String(c.dmg);
+  if (entry && entry.def.kind === "splash") notes.push("波及目標相鄰敵人（" + pctText(splashAt(entry.def, entry.lv)) + " 傷害）");
+  if (entry) notes.push("技能不被反擊・TP " + entry.def.cost);
+  var dmgText = opts.hits > 1 ? c.dmg + " × " + opts.hits + " 次" : String(c.dmg);
   var killMark = c.dmg*(opts.hits||1) >= t.hp ? ' <b style="color:var(--red)">可擊倒！</b>' : "";
   return '<div class="cf-vs">' + esc(u.name) + ' → ' + esc(t.name) +
       '（HP ' + t.hp + '）' + badge + '</div>' +
     '<div class="cf-nums">' +
-      '<span>' + (G.pendingAction==="skill" ? esc(cls.skill.name) : "攻擊") +
+      '<span>' + (entry ? esc(entry.def.name) : "攻擊") +
         '傷害 <b>' + dmgText + '</b>' + killMark + '</span>' +
       '<span>命中 <b>' + c.hit + '%</b></span>' +
       '<span>暴擊 <b>' + c.crit + '%</b></span>' +
@@ -5884,6 +6747,7 @@ function cmdActivate(id){
     return;
   }
   if (id.indexOf("face:") === 0){ chooseFacing(+id.slice(5)); return; }
+  if (id.indexOf("skill:") === 0){ chooseTargetMode("skill", id.slice(6)); G.menuIdx = 0; return; }
   switch(id){
     case "move":
       G.mode = "move"; G.moves = computeMoves(u); G.menuIdx = 0; sfx("select"); renderActionPanel(); break;
@@ -5891,8 +6755,6 @@ function cmdActivate(id){
       playerMoveTo(G.moves[key(u.x,u.y)]); break;
     case "attack":
       chooseTargetMode(classOf(u).healer ? "heal" : "attack"); G.menuIdx = 0; break;
-    case "skill":
-      chooseTargetMode("skill"); G.menuIdx = 0; break;
     case "item":
       G.itemFrom = G.mode; G.mode = "item"; G.menuIdx = 0; sfx("select"); renderActionPanel(); break;
     case "potion": case "ether":
@@ -5961,7 +6823,16 @@ function toggleDetail(unit){
       (ct.beatenBy.length ? '被 <b style="color:var(--red)">' + ct.beatenBy.join("、") + '</b> 克制（受傷 ×1.3）'
         : ct.beats.length ? '' : '無明顯克制關係') +
     '</div>' +
-    '<div class="dt-sec"><h4>技能・' + cls.skill.name + '（TP ' + cls.skill.cost + '）</h4>' + cls.skill.desc + '</div>' +
+    '<div class="dt-sec"><h4>攜帶技能（最多 ' + SKILL_CARRY_MAX + ' 個）</h4>' +
+      equippedEntries(u).map(function(e){
+        return '<b style="color:var(--purple)">' + esc(skillLabel(e)) + '</b>（TP ' + e.def.cost + '）' +
+          esc(e.def.desc(e.lv));
+      }).join("<br>") +
+      (u.team === "player" && (u.learned || []).some(function(e){ return u.equipped.indexOf(e.id) < 0; })
+        ? '<br>已學會未攜帶：' + u.learned.filter(function(e){ return u.equipped.indexOf(e.id) < 0; })
+            .map(function(e){ return esc(SKILLS[e.id].name) + " Lv" + e.lv; }).join("、") + '（編隊時可換上）'
+        : '') +
+    '</div>' +
     '<button type="button" class="dt-close primary" data-detail-close>關閉（Y / Esc）</button>';
   $("detailCard").classList.remove("hidden");
   sfx("select");
@@ -5973,6 +6844,21 @@ function closeDetail(){
 function rangeText(u){
   var r = classOf(u).range;
   return r[0]===r[1] ? String(r[0]) : r[0] + "–" + r[1];
+}
+function skillListHtml(u){
+  var carried = equippedEntries(u);
+  var html = carried.map(function(e){
+    return '<div class="skill-box"><span class="cost">TP ' + e.def.cost + '</span><b>技能・' +
+      esc(skillLabel(e)) + '</b><br>' + esc(e.def.desc(e.lv)) + '</div>';
+  }).join("");
+  if (u.team === "player"){
+    var bench = (u.learned || []).filter(function(e){ return u.equipped.indexOf(e.id) < 0; });
+    if (bench.length)
+      html += '<div class="skill-box">已學會未攜帶：<b>' +
+        bench.map(function(e){ return esc(SKILLS[e.id].name) + " Lv" + e.lv; }).join("、") +
+        '</b>（編隊時可換上）</div>';
+  }
+  return html;
 }
 function renderUnitCard(){
   var u = G.inspect || G.active;
@@ -6020,7 +6906,7 @@ function renderUnitCard(){
       statHtml("攻擊",u.atk) + statHtml("防禦",u.def) + statHtml("魔攻",u.mag) + statHtml("魔防",u.res) +
       statHtml("速度",u.spd) + statHtml("移動",effectiveMove(u)) + statHtml("射程",rangeText(u)) + statHtml("命中",u.hit) +
     '</div>' +
-    '<div class="skill-box"><span class="cost">TP ' + cls.skill.cost + '</span><b>技能・' + cls.skill.name + '</b><br>' + cls.skill.desc + '</div>';
+    skillListHtml(u);
   renderBattleHud();
 }
 function statHtml(k,v){
@@ -6040,7 +6926,8 @@ function renderActionPanel(){
     el.innerHTML = '<p class="prompt" style="margin:0">編隊中：本章固定部署 <b>' + stageDeployCount(G.stageIdx) +
       ' 人</b>，固定出征：<b>' + esc(fixedNames) + '</b>，還可選 <b>' + stageFreeCount(G.stageIdx) +
       ' 人</b>' + (fallenNames ? '。<b>' + esc(fallenNames) + '</b>上一章倒下，本章無法出征' : '') +
-      '。本場天氣 <b>' + esc(weatherLabel()) + '</b>，地形 ' + esc(G.stage.land || "") + '。</p>';
+      '。本場天氣 <b>' + esc(weatherLabel()) + '</b>，地形 ' + esc(G.stage.land || "") +
+      '。敵方 <b>Lv' + G.enemyDisplayLevel + '</b>（隨我方平均等級調整）。編隊畫面可替換每人攜帶的 2 個技能。</p>';
     return;
   }
   if (G.phase==="over"){
@@ -6059,12 +6946,12 @@ function renderActionPanel(){
   var cls = classOf(u);
   if (G.mode==="command"){
     el.innerHTML =
-      '<p class="prompt"><span class="hl">' + esc(u.name) + '</span> 的回合：用畫面邊緣的指令選單選擇<span class="hl">移動／攻擊／技能／道具／待機</span>，或直接點選藍色格子移動。鍵盤 ↑↓ 選擇、Enter 確認、Y 詳細。</p>';
+      '<p class="prompt"><span class="hl">' + esc(u.name) + '</span> 的回合：用畫面邊緣的指令選單選擇<span class="hl">移動／攻擊／技能／道具／待機</span>，或直接點選藍色格子移動。技能耗 TP 3～5，待機休息可回 TP+1。鍵盤 ↑↓ 選擇、Enter 確認、Y 詳細。</p>';
     return;
   }
   if (G.mode==="item"){
     el.innerHTML =
-      '<p class="prompt"><span class="hl">道具</span>：傷藥 ×' + G.items.potion + '（HP+16）、魔力藥 ×' + G.items.ether + '（TP+2）。使用後結束回合。</p>';
+      '<p class="prompt"><span class="hl">道具</span>：傷藥 ×' + G.items.potion + '（HP+26）、魔力藥 ×' + G.items.ether + '（TP+3）。使用後結束回合。</p>';
     return;
   }
   if (G.mode==="move"){
@@ -6072,32 +6959,38 @@ function renderActionPanel(){
       '<p class="prompt"><span class="hl">' + esc(u.name) + '</span> 的回合：點選<span class="hl">藍色格子</span>移動，或點選單位查看情報。</p>' +
       '<div class="btn-grid">' +
         '<button type="button" class="act-btn primary" data-act="stay">原地行動<small>不移動，直接選擇指令</small></button>' +
-        '<button type="button" class="act-btn" data-act="wait">待機<small>結束回合並選擇面向</small></button>' +
+        '<button type="button" class="act-btn" data-act="wait">待機<small>休息 TP+1・選擇面向</small></button>' +
       '</div>';
     return;
   }
   if (G.mode==="action"){
     var attackTargets = targetsFrom(u,{x:u.x,y:u.y}, cls.healer ? "heal" : "attack");
-    var skillTargets = targetsFrom(u,{x:u.x,y:u.y}, "skill");
-    var canSkill = u.tp >= cls.skill.cost && skillTargets.length > 0;
-    var skillNote = u.tp < cls.skill.cost ? "TP 不足（需 " + cls.skill.cost + "）"
-      : skillTargets.length===0 ? "沒有可施放的對象" : cls.skill.desc;
+    var skillBtns = equippedEntries(u).map(function(e){
+      var tgts = targetsFrom(u,{x:u.x,y:u.y}, "skill", e);
+      var can = u.tp >= e.def.cost && tgts.length > 0;
+      var note = u.tp < e.def.cost ? "TP 不足（需 " + e.def.cost + "）"
+        : tgts.length===0 ? "沒有可施放的對象" : e.def.desc(e.lv);
+      return '<button type="button" class="act-btn" data-act="skill" data-skill="' + e.id + '" ' +
+        (can?"":"disabled") + '>' + esc(skillLabel(e)) +
+        '<small>TP ' + e.def.cost + '・' + esc(note) + '</small></button>';
+    }).join("");
     el.innerHTML =
       '<p class="prompt"><span class="hl">' + esc(u.name) + '</span> 要做什麼？</p>' +
       '<div class="btn-grid">' +
         '<button type="button" class="act-btn primary" data-act="attack" ' + (attackTargets.length?"":"disabled") + '>' +
           (cls.healer ? "治療" : "攻擊") + '<small>' +
           (attackTargets.length ? "對象 " + attackTargets.length + " 名" : (cls.healer?"沒有受傷的友軍":"射程內沒有敵人")) + '</small></button>' +
-        '<button type="button" class="act-btn" data-act="skill" ' + (canSkill?"":"disabled") + '>' +
-          cls.skill.name + '<small>TP ' + cls.skill.cost + '・' + skillNote + '</small></button>' +
-        '<button type="button" class="act-btn" data-act="wait">待機<small>結束回合並選擇面向</small></button>' +
+        skillBtns +
+        '<button type="button" class="act-btn" data-act="wait">待機<small>休息 TP+1・選擇面向</small></button>' +
         '<button type="button" class="act-btn ghost" data-act="undo">' + (G.hasMoved?"取消移動":"重新移動") + '<small>回到移動前的位置</small></button>' +
       '</div>';
     return;
   }
   if (G.mode==="attack" || G.mode==="skill" || G.mode==="heal"){
-    var isHeal = G.pendingAction==="heal" || (G.pendingAction==="attack" && cls.healer);
-    var title = isHeal ? "選擇治療對象" : G.pendingAction==="skill" ? cls.skill.name + "：選擇目標" : "選擇攻擊目標";
+    var pend = G.pendingAction==="skill" ? pendingEntry(u) : null;
+    var isHeal = G.pendingAction==="heal" || (G.pendingAction==="attack" && cls.healer) ||
+      (pend && pend.def.kind === "healAlly");
+    var title = isHeal ? "選擇治療對象" : pend ? pend.def.name + "：選擇目標" : "選擇攻擊目標";
     el.innerHTML =
       '<p class="prompt"><span class="hl">' + title + '</span>：' +
       (isHeal ? '點選綠色格子上的友軍' : '點選<span class="hl">紅色格子</span>上的目標（克制時顯示 Weak!）') +
@@ -6120,8 +7013,8 @@ function renderActionPanel(){
   }
   if (G.mode==="facing"){
     el.innerHTML =
-      '<p class="prompt">選擇 <span class="hl">' + esc(u.name) + '</span> 的面朝方向。<br>' +
-      '<span style="color:var(--muted);font-size:.9rem">點棋盤上的粉紅箭頭格，或用下方按鈕／方向鍵＋Enter。背後受擊傷害 ×1.2——別把背後留給敵人。</span></p>' +
+      '<p class="prompt">休息・選擇 <span class="hl">' + esc(u.name) + '</span> 的面朝方向。<br>' +
+      '<span style="color:var(--muted);font-size:.9rem">點棋盤上的粉紅箭頭格，或用下方按鈕／方向鍵＋Enter。背後受擊傷害 ×1.2——別把背後留給敵人。待機休息結束回合時 TP +1。</span></p>' +
       '<div class="face-grid">' + DIRS.map(function(d,i){
         return '<button type="button" class="face-btn" data-face="' + i + '">' + d.arrow + '<small>' + d.name + '方</small></button>';
       }).join("") + '</div>';
@@ -6134,33 +7027,42 @@ function forecastHtml(){
   var buttons = '<div class="btn-grid">' +
     '<button type="button" class="act-btn primary" data-act="confirm">確定執行</button>' +
     '<button type="button" class="act-btn ghost" data-act="cancel">返回</button></div>';
-  if (G.pendingAction==="skill" && u.cls==="axe"){
+  var entry = G.pendingAction === "skill" ? pendingEntry(u) : null;
+  if (entry && entry.def.kind === "aoe"){
     var foes = G.targets;
     var rows = foes.map(function(f){
-      var c = calcCombat(u,f,skillOpts(u));
+      var c = calcCombat(u,f,skillOptsFor(u, entry));
       return '<div class="fc-row"><span class="k">' + esc(f.name) + '（HP ' + f.hp + '）</span>' +
         '<span class="v">' + c.dmg + ' 傷害・命中 ' + c.hit + '%</span></div>';
     }).join("");
-    return '<p class="prompt"><span class="hl">旋風斬</span>（TP ' + cls.skill.cost + '）：橫掃相鄰的 ' + foes.length + ' 名敵人，不會被反擊。</p>' +
+    return '<p class="prompt"><span class="hl">' + esc(skillLabel(entry)) + '</span>（TP ' + entry.def.cost +
+      '）：' + esc(entry.def.desc(entry.lv)) + '相鄰 ' + foes.length + ' 名敵人。</p>' +
       '<div class="fc-rows">' + rows + '</div>' + buttons;
   }
-  if (G.pendingAction==="skill" && u.cls==="cleric"){
+  if (entry && entry.def.kind === "groupHeal"){
     var rows2 = G.targets.map(function(a){
       return '<div class="fc-row"><span class="k">' + esc(a.name) + '（HP ' + a.hp + ' / ' + a.maxhp + '）</span>' +
-        '<span class="v" style="color:var(--green)">+' + Math.min(healAmount(u,.75), a.maxhp-a.hp) + '</span></div>';
+        '<span class="v" style="color:var(--green)">+' +
+        Math.min(healAmount(u, healMultAt(entry.def, entry.lv)), a.maxhp-a.hp) + '</span></div>';
     }).join("");
-    return '<p class="prompt"><span class="hl">群體治癒</span>（TP ' + cls.skill.cost + '）：回復範圍內所有友軍。</p>' +
+    return '<p class="prompt"><span class="hl">' + esc(skillLabel(entry)) + '</span>（TP ' + entry.def.cost +
+      '）：回復範圍內所有友軍。</p>' +
       '<div class="fc-rows">' + rows2 + '</div>' + buttons;
   }
-  var isHeal = G.pendingAction==="heal" || (G.pendingAction==="attack" && cls.healer);
+  if (entry && entry.def.kind === "self"){
+    return '<p class="prompt"><span class="hl">' + esc(skillLabel(entry)) + '</span>（TP ' + entry.def.cost +
+      '）：' + esc(entry.def.desc(entry.lv)) + '</p>' + buttons;
+  }
+  var isHeal = G.pendingAction==="heal" || (G.pendingAction==="attack" && cls.healer) ||
+    (entry && entry.def.kind === "healAlly");
   if (isHeal){
-    var amt = Math.min(healAmount(u,1), t.maxhp-t.hp);
+    var amt = Math.min(healAmount(u, entry ? healMultAt(entry.def, entry.lv) : 1), t.maxhp-t.hp);
     return '<div class="forecast-vs"><div class="who">' + esc(u.name) + '<small>' + cls.name + '</small></div>' +
       '<span class="adv-badge good">治療</span>' +
       '<div class="who" style="text-align:right">' + esc(t.name) + '<small>' + classOf(t).name + '・HP ' + t.hp + ' / ' + t.maxhp + '</small></div></div>' +
       '<div class="fc-rows"><div class="fc-row"><span class="k">回復量</span><span class="v" style="color:var(--green)">+' + amt + ' HP</span></div></div>' + buttons;
   }
-  var opts = G.pendingAction==="skill" ? skillOpts(u) : {};
+  var opts = entry ? skillOptsFor(u, entry) : {};
   var c = calcCombat(u, t, opts);
   var counter = counterInfo(u, t, G.pendingAction);
   var advBadge = c.adv===1 ? '<span class="adv-badge good"><i style="color:#ff5a4a;font-family:Georgia,serif">Weak!</i> 克制 ▲</span>'
@@ -6176,15 +7078,17 @@ function forecastHtml(){
   notes = notes.concat(terrainWeatherNotes(u, t, c));
   if (c.magic) notes.push("法術以<b>魔攻對魔防</b>計算");
   if (opts.pierce) notes.push("<b>貫穿</b>：無視一半防禦");
-  if (G.pendingAction==="skill" && u.cls==="mage") notes.push("爆炸波及目標相鄰敵人（70% 傷害）");
-  if (G.pendingAction==="skill") notes.push("技能攻擊<b>不會被反擊</b>，消耗 TP " + cls.skill.cost);
-  var dmgText = opts.hits ? c.dmg + " × " + opts.hits + " 次" : String(c.dmg);
+  if (entry && entry.def.kind === "splash")
+    notes.push("波及目標相鄰敵人（" + pctText(splashAt(entry.def, entry.lv)) + " 傷害）");
+  if (entry && entry.def.drain) notes.push("回復造成傷害一半的 HP");
+  if (entry) notes.push("技能攻擊<b>不會被反擊</b>，消耗 TP " + entry.def.cost);
+  var dmgText = opts.hits > 1 ? c.dmg + " × " + opts.hits + " 次" : String(c.dmg);
   var killMark = c.dmg*(opts.hits||1) >= t.hp ? ' <span style="color:var(--red)">可擊倒！</span>' : "";
   return '<div class="forecast-vs"><div class="who">' + esc(u.name) + '<small>' + cls.name + '・HP ' + u.hp + '</small></div>' +
     advBadge +
     '<div class="who" style="text-align:right">' + esc(t.name) + '<small>' + classOf(t).name + '・HP ' + t.hp + ' / ' + t.maxhp + '</small></div></div>' +
     '<div class="fc-rows">' +
-      '<div class="fc-row"><span class="k">' + (G.pendingAction==="skill" ? cls.skill.name : "攻擊") + '傷害</span><span class="v">' + dmgText + killMark + '</span></div>' +
+      '<div class="fc-row"><span class="k">' + (entry ? esc(entry.def.name) : "攻擊") + '傷害</span><span class="v">' + dmgText + killMark + '</span></div>' +
       '<div class="fc-row"><span class="k">命中率</span><span class="v">' + c.hit + '%</span></div>' +
       '<div class="fc-row"><span class="k">暴擊率</span><span class="v">' + c.crit + '%</span></div>' +
       '<div class="fc-row"><span class="k">敵方反擊</span><span class="v">' +
@@ -6199,9 +7103,18 @@ function forecastHtml(){
    按鈕可重開；「看完整內容」展開舊版版號歷史（不重複列當前
    版本，當前版本只在公告上方出現一次）。關閉狀態在同一
    次遊玩內保留，回標題不重複跳出。進版號時同步改：膠囊日期／
-   版號、本版條目、版號歷史、標題與頁尾版號（目前 v1.0.1）。 */
-var GAME_VERSION = "v1.0.1";
+   版號、本版條目、版號歷史、標題與頁尾版號（目前 v1.0.2）。 */
+var GAME_VERSION = "v1.0.2";
 var updateOpen = true, updateHistoryOpen = false;
+function updateBullets102(){
+  return '<li><b>第三章黑將軍調強</b>：黑鐵將軍沃爾夫 HP 108、攻擊 28，專屬頭目技<b>黑鐵旋風斬</b>橫掃相鄰隊員，半血<b>怒髮衝冠</b>攻擊與速度提升，還有補血頭目技<b>黑鐵軍魂</b>幫自己與相鄰隊友回復。</li>' +
+    '<li><b>升級可以選技能</b>：每次升級由你選擇學一個新技能，或升級自己帶著的技能；每人最多帶 2 個技能，上戰場前在編隊畫面可以替換攜帶。</li>' +
+    '<li><b>敵人隨我方等級變強</b>：敵人等級與數值依出擊隊伍平均等級調整，練得越高等，敵人也越強。</li>' +
+    '<li><b>所有人物和敵人血量 ×1.55</b>，傷害不變，戰鬥節奏拉長、不再一輪集火就收掉人。</li>' +
+    '<li><b>每個技能特效都不一樣</b>：顏色、形狀、粒子與投射物各有專屬表現，一眼就能分出是哪個技能。</li>' +
+    '<li><b>技能 TP 花費調多</b>：技能不能每回合放，TP 要規劃使用；待機休息 TP +1，魔力藥補 TP +3。</li>' +
+    '<li><b>人物血量條下面多一行 TP 條</b>：戰鬥中每名單位頭上常駐 HP 與 TP 雙條，一眼看得出 TP 還剩多少。</li>';
+}
 function updateBullets101(){
   return '<li><b>出擊編制固定人數</b>：第一、二章固定部署 7 人、第三章 8 人，亞連與各章新角色（賽門、尼特、雷洛）固定出征、不能換下，其餘位置自由選。</li>' +
     '<li><b>第二章敵方加入盜賊</b>：深紫兜帽、彎刀，速度快、專挑弓手與弩手下手。</li>' +
@@ -6220,8 +7133,10 @@ function updateHtml(){
       '<span class="update-capsule">2026-12-18 · ' + GAME_VERSION + '</span>' +
       '<span class="update-title">更新說明</span>' +
     '</div>' +
-    '<ul class="update-list">' + updateBullets101() + '</ul>' +
+    '<ul class="update-list">' + updateBullets102() + '</ul>' +
     '<div id="updateHistory" class="update-history' + (updateHistoryOpen ? "" : " hidden") + '">' +
+      '<h4>v1.0.1（2026-12-18）</h4>' +
+      '<ul class="update-list">' + updateBullets101() + '</ul>' +
       '<h4>v1.0.0（2026-12-17）</h4>' +
       '<ul class="update-list">' +
         '<li>正式版上線：三章戰役（河畔遭遇戰、森林遺跡、王城高地決戰頭目），每章加入一名新夥伴。</li>' +
@@ -6439,14 +7354,35 @@ function showFormation(){
       : isFixed ? "◆ 固定出征・位置 " + (slotIdx+1)
       : slotIdx >= 0 ? "出征・位置 " + (slotIdx+1)
       : "待命・點選換入";
-    return '<button type="button" class="formation-card' + stateCls + '" data-formation-id="' + partyId + '"' +
+    var carried = equippedEntries(u);
+    var canSwapSkill = (u.learned || []).length > carried.length;
+    var skillSlots = "";
+    for (var si2=0; si2<SKILL_CARRY_MAX; si2++){
+      var ce = carried[si2];
+      if (ce){
+        skillSlots += '<button type="button" class="fc-skill" data-skill-slot="' + partyId + ':' + si2 + '"' +
+          (canSwapSkill ? '' : ' disabled') +
+          ' aria-label="' + esc(u.name) + '攜帶技能' + (si2+1) + '：' + esc(skillLabel(ce)) +
+          (canSwapSkill ? '，點選替換成其他已學會技能' : '') + '">' +
+          esc(ce.def.name) + ' Lv' + ce.lv +
+          '<small>TP ' + ce.def.cost + (canSwapSkill ? '・點選替換' : '') + '</small></button>';
+      } else {
+        skillSlots += '<button type="button" class="fc-skill empty" data-skill-slot="' + partyId + ':' + si2 + '"' +
+          (canSwapSkill ? '' : ' disabled') + '>空技能格<small>' +
+          (canSwapSkill ? '點選帶上已學會技能' : '升級學新技能') + '</small></button>';
+      }
+    }
+    return '<div class="formation-card' + stateCls + '" data-formation-id="' + partyId + '">' +
+      '<button type="button" class="fc-main"' +
       ' aria-label="' + esc(u.name) + (hasFallen ? "，上一章倒下，無法出征" : isFixed ? "，固定出征，不能換下" : slotIdx >= 0 ? "，出征" : "，待命") + '">' +
       '<canvas width="96" height="96" data-anim-unit="' + u.id + '" aria-label="' + esc(u.name) + '"></canvas>' +
       '<div class="fc-name">' + esc(u.name) + '</div>' +
       '<div class="fc-sub">' + cls.name + '・Lv' + u.level + '<br>HP ' + u.maxhp + '・' +
         (cls.healer ? "治療 " + healAmount(u,1) : cls.magic ? "魔攻 " + u.mag : "攻擊 " + u.atk) +
-        '・速度 ' + u.spd + '<br>技能：' + cls.skill.name + '（TP ' + cls.skill.cost + '）</div>' +
-      '<span class="fc-slot">' + badge + '</span></button>';
+        '・速度 ' + u.spd + '</div>' +
+      '<span class="fc-slot">' + badge + '</span></button>' +
+      '<div class="fc-skills" aria-label="' + esc(u.name) + '攜帶技能（最多 ' + SKILL_CARRY_MAX + ' 個）">' +
+      skillSlots + '</div></div>';
   }).join("");
   var hint = benchCount > 0
     ? '點一名出征隊員、再點待命隊員即可換人（待命 ' + benchCount + ' 人不會上場）；點兩名出征隊員交換部署位置。'
@@ -6465,6 +7401,9 @@ function showFormation(){
       '<div><b>出擊編制：固定 ' + count + ' 人</b>（不能多也不能少）</div>' +
       '<div>固定出征：<b>' + esc(fixedNames) + '</b>（鎖定，不能換下）</div>' +
       '<div>還可選 <b>' + free + ' 人</b>（自由位置已選 ' + free + '／' + free + '）</div>' + fallenLine +
+      '<div><b>敵方 Lv' + G.enemyDisplayLevel + '</b>（我方平均 Lv' + (Math.round(G.partyAvgLevel*10)/10) +
+      '）：敵人等級與數值隨我方等級調整，練得越高等敵人越強。</div>' +
+      '<div>每人<b>最多帶 ' + SKILL_CARRY_MAX + ' 個技能</b>上場：點角色卡下方的技能格，可從已學會技能裡替換攜帶，進戰鬥後固定。</div>' +
       '<div class="deploy-hint">' + hint + '</div>' +
     '</div>' +
     '<p class="story">敵方行動：<b style="color:var(--gold2)">' +
@@ -6486,6 +7425,36 @@ function showFormation(){
      出擊時 startBattle 再 setBgm 同一首，applyBgm 見同曲播放中直接
      續播、不重頭，編隊到戰鬥音樂不斷。 */
   setBgm(battleBgmName());
+}
+/* 編隊替換攜帶技能：點技能格換成下一個已學會、且不在另一格的技能。
+   上戰場前都可以換，進戰鬥後固定（chang 定）。 */
+function formationSkillClick(partyId, slot){
+  var rec = G.partyState[partyId];
+  if (!rec || !rec.skills) return;
+  var learnedIds = rec.skills.map(function(e){ return e.id; });
+  var equipped = (rec.equipped || []).slice(0, SKILL_CARRY_MAX);
+  if (slot >= equipped.length){
+    var spare = learnedIds.filter(function(id){ return equipped.indexOf(id) < 0; })[0];
+    if (!spare) return;
+    equipped.push(spare);
+  } else {
+    var other = equipped[1 - slot];
+    var candidates = learnedIds.filter(function(id){ return id !== other; });
+    if (candidates.length < 2) return;
+    var next = candidates[(candidates.indexOf(equipped[slot]) + 1) % candidates.length];
+    if (next === equipped[slot]) return;
+    equipped[slot] = next;
+  }
+  rec.equipped = equipped;
+  ensureAudio(); sfx("select");
+  setupStage(G.stageIdx, { keepWeather:true });   // 換技能不重抽天氣
+  showFormation();
+  var entry = rec.skills.filter(function(e){ return e.id === equipped[slot]; })[0];
+  showToast(partyEntry(partyId).name + "攜帶技能：" +
+    equipped.map(function(id){
+      var e = rec.skills.filter(function(x){ return x.id === id; })[0];
+      return SKILLS[id].name + " Lv" + (e ? e.lv : 1);
+    }).join("、"), 1800);
 }
 function formationClick(partyId){
   ensureAudio(); sfx("select");
@@ -6703,6 +7672,7 @@ $("camHome").addEventListener("click", function(){
   camManualHold();
 });
 canvas.addEventListener("click", function(evt){
+  if (levelUpState) return;
   if (performance.now() < suppressClickUntil) return;
   ensureAudio();
   if (G.dialogue) return;
@@ -6767,6 +7737,21 @@ canvas.addEventListener("click", function(evt){
   }
 });
 document.addEventListener("keydown", function(evt){
+  if (levelUpState){
+    // 升級選技能中：數字鍵 1-9 直接選卡片，其他鍵不穿透到戰鬥
+    var luBtns = $("levelUpSheet").querySelectorAll("[data-lu]");
+    var n = parseInt(evt.key, 10);
+    if (n >= 1 && n <= luBtns.length){
+      evt.preventDefault();
+      levelUpPick(luBtns[n-1].getAttribute("data-lu"));
+    } else if (evt.key === "Enter" || evt.key === " "){
+      evt.preventDefault();
+      var focused = document.activeElement;
+      if (focused && focused.hasAttribute && focused.hasAttribute("data-lu"))
+        levelUpPick(focused.getAttribute("data-lu"));
+    }
+    return;
+  }
   if (G.dialogue && (evt.key === " " || evt.key === "Enter")){
     evt.preventDefault(); advanceDialogue(); return;
   }
@@ -6828,6 +7813,10 @@ $("cmdMenu").addEventListener("pointerover", function(evt){
   var btn = evt.target.closest("[data-cmd]");
   if (btn && !btn.disabled) G.menuIdx = +btn.getAttribute("data-idx");
 });
+$("levelUpModal").addEventListener("click", function(evt){
+  var btn = evt.target.closest("[data-lu]");
+  if (btn) levelUpPick(btn.getAttribute("data-lu"));
+});
 $("detailCard").addEventListener("click", function(evt){
   if (evt.target.closest("[data-detail-close]")) closeDetail();
 });
@@ -6857,7 +7846,7 @@ $("actionPanel").addEventListener("click", function(evt){
   if (act==="stay") playerMoveTo(G.moves[key(G.active.x,G.active.y)]);
   else if (act==="wait") waitAction();
   else if (act==="attack") chooseTargetMode(classOf(G.active).healer ? "heal" : "attack");
-  else if (act==="skill") chooseTargetMode("skill");
+  else if (act==="skill") chooseTargetMode("skill", btn.getAttribute("data-skill"));
   else if (act==="undo") undoMove();
   else if (act==="cancel") cancelToAction();
   else if (act==="confirm") confirmAction();
@@ -6884,6 +7873,12 @@ $("overlaySheet").addEventListener("click", function(evt){
     var chIdx = +chapterBtn.getAttribute("data-chapter");
     if (chIdx > 0 && !chaptersUnlocked) return;   // 第二、三章藏起來時不能選
     ensureAudio(); sfx("select"); startChapter(chIdx); return;
+  }
+  var skillSlotBtn = evt.target.closest("[data-skill-slot]");
+  if (skillSlotBtn && !skillSlotBtn.disabled){
+    var parts = skillSlotBtn.getAttribute("data-skill-slot").split(":");
+    formationSkillClick(parts[0], +parts[1]);
+    return;
   }
   var slotBtn = evt.target.closest("[data-formation-id]");
   if (slotBtn){ formationClick(slotBtn.getAttribute("data-formation-id")); return; }

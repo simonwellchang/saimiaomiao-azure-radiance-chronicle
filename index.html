@@ -117,6 +117,17 @@
   .hud-face.enemy{ border-color:rgba(255,122,122,.65); }
   .hud-face.active{ border-color:#f4dc9f; box-shadow:0 0 0 1px #f4dc9f, 0 0 14px rgba(244,220,159,.55); }
   .hud-face .tp-dots{ font-size:.55rem; letter-spacing:1px; color:#ffd98a; line-height:1.5; }
+  /* 霧中敵人：問號霧影佔位，不露臉、不露職業 */
+  .fog-face{ width:38px; height:38px; display:flex; align-items:center; justify-content:center;
+    font-size:1.25rem; font-weight:900; color:#dfe6ea;
+    background:radial-gradient(circle at 50% 72%, rgba(205,216,224,.5) 0%, rgba(120,134,144,.55) 55%, #2c3438 100%); }
+  .hud-current .fog-hud{ width:62px; height:62px; flex:none; display:flex; align-items:center; justify-content:center;
+    font-size:1.9rem; font-weight:900; color:#e6edf1; border:1px solid rgba(255,255,255,.25);
+    background:radial-gradient(circle at 50% 72%, rgba(205,216,224,.55) 0%, rgba(120,134,144,.55) 55%, #2c3438 100%); }
+  .fog-portrait{ width:76px; height:76px; flex:none; border-radius:14px; display:flex; align-items:center; justify-content:center;
+    font-size:2.2rem; font-weight:900; color:#e6edf1; border:1px solid rgba(255,255,255,.18);
+    background:radial-gradient(circle at 50% 72%, rgba(205,216,224,.55) 0%, rgba(120,134,144,.55) 55%, #2c3438 100%); }
+  .detail-card .fog-portrait{ width:72px; height:72px; border-radius:0; }
   .hud-face .tp-dots .off{ color:rgba(255,255,255,.28); }
   /* ---------- in-game command menu / detail（同套深色半透明 UI） ---------- */
   .cmd-menu{
@@ -218,6 +229,8 @@
     .battle-hud{ gap:5px; padding:4px 5px; flex-wrap:nowrap; }
     .hud-current{ padding:3px 7px 3px 3px; gap:5px; }
     .hud-current canvas{ width:32px; height:32px; }
+    .hud-current .fog-hud{ width:32px; height:32px; font-size:1.05rem; }
+    .fog-face{ width:23px; height:23px; font-size:.85rem; }
     .hud-current .hc-name{ font-size:.8rem; }
     .hud-current .hc-bar{ width:54px; height:7px; }
     .hud-current .hc-sub{ display:none; }
@@ -392,6 +405,12 @@
   .chapter-btn small{ font-size:.74rem; font-weight:500; color:var(--muted); }
   .chapter-btn.primary small{ color:#5c4510; }
   .sheet .row-btns{ display:flex; gap:9px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+  /* 七人編隊時面板會捲動：出擊按鈕列黏底，隨時點得到 */
+  .overlay .sheet .row-btns{
+    position:sticky; bottom:-24px; z-index:2;
+    margin:16px -28px -24px; padding:16px 28px 20px;
+    background:linear-gradient(180deg, rgba(33,26,18,0), rgba(33,26,18,.98) 36%);
+  }
   .sheet .big-btn{ min-height:54px; padding:10px 30px; font-size:1.08rem; border-radius:13px; }
   .result-stats{ display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:14px 0 4px; }
   .result-stats .rs{ background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:9px 18px; }
@@ -421,7 +440,7 @@
     .sheet p.story{ font-size:.92rem; line-height:1.65; margin-top:10px; }
     .triangle{ transform:scale(.8); margin-top:2px; margin-bottom:-16px; }
     .chapter-row{ margin-top:12px; }
-    .result-party{ height:84px; }
+    .result-party{ height:auto; }
     .formation-card{ padding:7px 6px; }
     .formation-card canvas{ width:52px; height:52px; }
     .formation-card .fc-sub{ line-height:1.42; }
@@ -443,7 +462,8 @@
   .formation-card .fc-slot{ display:inline-block; margin-top:5px; padding:1px 10px; border-radius:999px;
     background:rgba(109,179,255,.18); color:var(--blue); border:1px solid rgba(109,179,255,.5);
     font-size:.74rem; font-weight:900; }
-  .result-party{ width:min(480px,100%); height:104px; display:block; margin:6px auto 2px; }
+  /* 高度跟著畫布比例走（height:auto），不固定 px 拉伸；實際像素由 drawMiniCanvases 依顯示尺寸×DPR 渲染，不被 CSS 放大糊掉 */
+  .result-party{ width:min(560px,100%); height:auto; display:block; margin:6px auto 2px; }
   .tech-line{ margin-top:16px; color:#a5936f; font-size:.78rem; letter-spacing:.14em; }
   .game-credit{ margin-top:14px; padding-top:12px; border-top:1px solid rgba(216,178,106,.25); color:var(--muted); font-size:.8rem; line-height:1.7; text-align:center; }
   footer.game-credit{ margin-top:18px; padding:14px 8px 4px; }
@@ -719,7 +739,7 @@
           <span class="node" style="background:#e8c578">劍</span>
         </div>
         <p class="counter-note">克制時傷害 ×1.3、命中 +12；被克制傷害 ×0.75。<br>
-        弓剋法系（法師・僧侶）；法術改看魔防；高地與背擊另有加成。</p>
+        弓剋法系（法師・僧侶）；重劍剋斧、槍剋重劍；重弩破甲剋槍與重劍，盜賊突襲射手、劍剋盜；高地與背擊另有加成。</p>
       </section>
 
       <section class="panel">
@@ -737,7 +757,7 @@
     <h2>玩法說明</h2>
     <div class="help-sec">
       <h4>回合流程</h4>
-      <p>依<b>速度</b>決定全員行動順序（底部頭像列由左至右）。輪到我方單位時，畫面邊緣會出現<b>指令選單</b>：移動／攻擊／技能／道具／待機／結束回合。選移動後選單會縮到畫面頂部，直接點<b>藍色格子</b>，再確認攻擊／技能／待機；攻擊範圍是<b>紫色格子</b>，克制時跳出 <b>Weak!</b>。滑鼠、觸控都能點；鍵盤 <b>↑↓</b> 選擇、<b>Enter（A）</b>確認、<b>Y</b> 看單位詳細、<b>Esc（B）</b>返回。道具每章傷藥×3、魔力藥×2，使用後結束回合。<b>手機操作</b>：指令在畫面下方（橫向時在右側），棋盤會自動聚焦行動單位；可<b>拖曳</b>平移棋盤、<b>雙指</b>縮放，或用棋盤左側的 ＋／－／⌂ 按鈕調整視角。</p>
+      <p>依<b>速度</b>決定全員行動順序（底部頭像列由左至右）。輪到我方單位時，畫面邊緣會出現<b>指令選單</b>：移動／攻擊／技能／道具／待機／結束回合。選移動後選單會縮到畫面頂部，直接點<b>藍色格子</b>，再確認攻擊／技能／待機；攻擊範圍是<b>紫色格子</b>，選目標時會出現<b>拋物線指引</b>連到鎖定的目標（攻擊紅、技能金、治療綠），克制時跳出 <b>Weak!</b>。滑鼠、觸控都能點；鍵盤 <b>↑↓</b> 選擇、<b>Enter（A）</b>確認、<b>Y</b> 看單位詳細、<b>Esc（B）</b>返回。道具每章傷藥×3、魔力藥×2，使用後結束回合。<b>手機操作</b>：指令在畫面下方（橫向時在右側），棋盤會自動聚焦行動單位；可<b>拖曳</b>平移棋盤、<b>雙指</b>縮放，或用棋盤左側的 ＋／－／⌂ 按鈕調整視角。</p>
     </div>
     <div class="help-sec">
       <h4>職業克制</h4>
@@ -745,6 +765,9 @@
         <li><b>劍剋斧、斧剋槍、槍剋劍</b>：克制方傷害 ×1.3、命中 +12、暴擊 +5；被克制傷害 ×0.75。</li>
         <li><b>弓箭手剋法師與僧侶</b>；弓的射程 2–3 格（無法攻擊相鄰敵人），站上高地射程 +1。</li>
         <li><b>法師</b>的法術以魔攻對魔防計算，專破重甲；<b>僧侶</b>負責治療。</li>
+        <li>第三章加入的獸族<b>重劍士雷洛</b>：<b>重劍剋斧、槍剋重劍</b>，攻防俱佳但速度較慢，技能「裂地斬」140% 重斬。</li>
+        <li>第一章救出妹妹傑米後加入的<b>弩手賽門</b>：射程 2–3 格（無法攻擊相鄰敵人），<b>重弩破甲剋槍兵與重劍士</b>，站上高地或城垛射程 +1，技能「貫穿弩箭」射程 2–4、無視一半防禦。</li>
+        <li>第二章加入的僱傭兵<b>盜賊尼特</b>：速度最快、移動 5 格、暴擊高，<b>近身突襲剋弓箭手與弩手</b>，但被劍士克制；技能「影襲」雙匕連擊兩次。</li>
       </ul>
     </div>
     <div class="help-sec">
@@ -752,13 +775,21 @@
       <ul>
         <li><b>高地</b>：每高 1 階，傷害約 +8%、命中 +4（低處攻擊反之）。</li>
         <li><b>背擊</b>傷害 ×1.2、命中 +15；<b>側擊</b> ×1.1、命中 +8。單位腳邊的箭頭是面朝方向。</li>
-        <li><b>森林</b>：防禦 +2、迴避 +15，但移動消耗 2。河流與岩石無法通行，橋樑是必經之路。</li>
+        <li><b>森林</b>：防禦 +2、迴避 +15，但移動消耗 2。河流、岩石、石柱與城牆無法通行。</li>
+        <li><b>第一章・河畔平原</b>：橋是正面通道，南北還有<b>淺灘</b>可涉水繞行（移動消耗 2、站在水中防禦 −1、迴避 −10）；<b>蘆葦高草</b>防禦 +1、迴避 +20，適合弓手埋伏；<b>河灘泥濘</b>移動消耗 2、迴避 −10，別在泥裡停留。</li>
+        <li><b>第二章・森林遺跡</b>：<b>遺跡石柱</b>擋路又擋視線，<b>遺跡碎石</b>防禦 +3、迴避 +10（移動消耗 2）是絕佳掩體；<b>藤蔓地</b>防禦 +1、迴避 +15，但移動消耗 2。</li>
+        <li><b>第三章・王城高地</b>：層層<b>石階</b>（命中 +5、迴避 +5）通往<b>城垛</b>（防禦 +3、迴避 +10、命中 +10，弓手／弩手站上去射程再 +1）；中央<b>王座紅毯</b>命中 +5，城牆無法通行。</li>
         <li>普通攻擊若對方存活且你在其射程內，會遭到<b>反擊</b>（傷害 70%）；技能攻擊不會被反擊。</li>
       </ul>
     </div>
     <div class="help-sec">
+      <h4>天氣與霧</h4>
+      <p>每場戰鬥開局隨機一種天氣（編隊畫面會先預報），戰鬥中每三回合可能轉變，天氣會寫在畫面上方。<b>晴天</b>全員命中 +5；<b>雨天</b>遠程攻擊（距離 2 格以上）命中 −10；<b>落葉風</b>順風助箭，遠程命中 +5、暴擊 +5；<b>雪天</b>積雪難行，全員移動 −1。</p>
+      <p><b>霧天</b>最危險：敵人藏在霧裡看不見，只剩淡淡的霧影和<b>？</b>提示，職業與 HP 都不明，也無法被遠程鎖定。<b>濃霧</b>時要靠近到 <b>2 格內</b>敵人才會現形，<b>薄霧</b>是 3 格；霧的濃淡每回合都可能變化，霧散了敵人就全部看得見。敵人出手攻擊或被打中時會短暫現形一回合；霧中遠程命中另 −5。主動靠近霧影、用近戰單位探路，是霧天的打法。</p>
+    </div>
+    <div class="help-sec">
       <h4>TP 與技能</h4>
-      <p>每名單位持有 <b>TP</b>（上限 5），自己回合開始時 +1。技能消耗 TP 施放：劍士連環斬、槍兵貫穿突刺、斧戰士旋風斬、弓箭手狙擊、法師火球術、僧侶群體治癒。攻擊、擊殺與治療可獲得經驗並升級，能力會保留到下一章。</p>
+      <p>每名單位持有 <b>TP</b>（上限 5），自己回合開始時 +1。技能消耗 TP 施放：劍士連環斬、槍兵貫穿突刺、斧戰士旋風斬、弓箭手狙擊、法師火球術、僧侶群體治癒、重劍士裂地斬、弩手貫穿弩箭、盜賊影襲。攻擊、擊殺與治療可獲得經驗並升級，能力會保留到下一章。</p>
     </div>
     <div class="help-sec">
       <h4>勝負</h4>
@@ -786,23 +817,60 @@ var CLASSES = {
   mage:   { name:"法師",   glyph:"法", color:"#b388ff", hp:28, atk:6,  def:4,  mag:21, res:9,  spd:6, move:4, hit:90, range:[1,2], crit:0, magic:true,
             skill:{ name:"火球術", cost:3, desc:"轟擊 1–2 格外的敵人，爆炸波及相鄰敵人（70% 傷害）。" } },
   cleric: { name:"僧侶",   glyph:"僧", color:"#f2e3b3", hp:30, atk:5,  def:5,  mag:18, res:10, spd:7, move:4, hit:90, range:[0,2], crit:0, healer:true,
-            skill:{ name:"群體治癒", cost:3, desc:"回復自身與 2 格內所有友軍的 HP（治療量 75%）。" } }
+            skill:{ name:"群體治癒", cost:3, desc:"回復自身與 2 格內所有友軍的 HP（治療量 75%）。" } },
+  greatsword: { name:"重劍士", glyph:"重", color:"#aeb9c4", hp:46, atk:23, def:9, mag:2, res:5, spd:5, move:4, hit:88, range:[1,1], crit:5,
+            skill:{ name:"裂地斬", cost:3, desc:"獸族之力灌注大劍，以 140% 傷害重斬敵人，暴擊 +20，不會被反擊。" } },
+  crossbow: { name:"弩手", glyph:"弩", color:"#9bc46b", hp:32, atk:20, def:6, mag:2, res:5, spd:7, move:4, hit:92, range:[2,3], crit:10,
+            skill:{ name:"貫穿弩箭", cost:3, desc:"射程 2–4 格的重弩貫穿射擊，傷害 130%，無視一半防禦，不會被反擊。" } },
+  thief:  { name:"盜賊",   glyph:"盜", color:"#c45a5a", hp:34, atk:19, def:6,  mag:3,  res:6,  spd:10, move:5, hit:94, range:[1,1], crit:15,
+            skill:{ name:"影襲", cost:2, desc:"雙短匕以 75% 傷害連擊兩次，暴擊 +25，不會被反擊。" } }
 };
 var BEATS = { sword:"axe", axe:"lance", lance:"sword" };
 function advantage(attCls, defCls){
+  if (attCls === "greatsword" && defCls === "axe") return 1;    // 重劍剋斧
+  if (attCls === "lance" && defCls === "greatsword") return 1;  // 槍剋重劍
+  if (attCls === "axe" && defCls === "greatsword") return -1;
+  if (attCls === "greatsword" && defCls === "lance") return -1;
   if (BEATS[attCls] === defCls) return 1;
   if (BEATS[defCls] === attCls) return -1;
   if (attCls === "archer" && (defCls === "mage" || defCls === "cleric")) return 1;
+  if (attCls === "crossbow" && (defCls === "lance" || defCls === "greatsword")) return 1;  // 重弩破甲：剋槍兵與重劍士
+  if ((defCls === "crossbow") && (attCls === "lance" || attCls === "greatsword")) return -1;
+  if (attCls === "thief" && (defCls === "archer" || defCls === "crossbow")) return 1;      // 盜賊近身突襲射手
+  if (defCls === "thief" && (attCls === "archer" || attCls === "crossbow")) return -1;
+  if (attCls === "sword" && defCls === "thief") return 1;                                 // 劍剋盜
+  if (attCls === "thief" && defCls === "sword") return -1;
   return 0;
 }
 
+/* 地形效果：cost 移動消耗、def 防禦加成（僅物理）、evade 迴避加成、
+   hit 站在此格攻擊的命中加成、blocked 無法通行。每章有自己的招牌地形。 */
 var TERRAIN = {
-  ".": { name:"草原",   desc:"無特殊效果" },
-  "f": { name:"森林",   desc:"防禦 +2、迴避 +15，移動消耗 2" },
-  "s": { name:"石板地", desc:"無特殊效果" },
-  "w": { name:"河流",   desc:"無法通行" },
-  "r": { name:"岩石",   desc:"無法通行" },
-  "b": { name:"橋樑",   desc:"可通行" }
+  ".": { name:"草原",     desc:"無特殊效果", cost:1 },
+  "f": { name:"森林",     desc:"防禦 +2、迴避 +15，移動消耗 2", cost:2, def:2, evade:15 },
+  "s": { name:"石板地",   desc:"無特殊效果", cost:1 },
+  "w": { name:"河流",     desc:"無法通行", blocked:true },
+  "r": { name:"岩石",     desc:"無法通行", blocked:true },
+  "b": { name:"橋樑",     desc:"可通行", cost:1 },
+  "g": { name:"蘆葦高草", desc:"防禦 +1、迴避 +20，適合埋伏", cost:1, def:1, evade:20 },
+  "m": { name:"河灘泥濘", desc:"移動消耗 2、迴避 −10", cost:2, evade:-10 },
+  "d": { name:"淺灘",     desc:"可涉水通行，移動消耗 2、防禦 −1、迴避 −10", cost:2, def:-1, evade:-10 },
+  "u": { name:"遺跡碎石", desc:"防禦 +3、迴避 +10，移動消耗 2", cost:2, def:3, evade:10 },
+  "v": { name:"藤蔓地",   desc:"防禦 +1、迴避 +15，移動消耗 2", cost:2, def:1, evade:15 },
+  "p": { name:"遺跡石柱", desc:"無法通行", blocked:true },
+  "t": { name:"城垛",     desc:"防禦 +3、迴避 +10、命中 +10，弓／弩射程 +1", cost:1, def:3, evade:10, hit:10 },
+  "e": { name:"石階",     desc:"命中 +5、迴避 +5", cost:1, evade:5, hit:5 },
+  "c": { name:"王座紅毯", desc:"命中 +5", cost:1, hit:5 },
+  "k": { name:"城牆",     desc:"無法通行", blocked:true }
+};
+/* 天氣：開局依章節權重隨機，戰鬥中每三回合可能轉變。效果輕、雙方對等，
+   霧天另外藏起敵人（見 isHiddenEnemy）。 */
+var WEATHERS = {
+  sunny:  { name:"晴天",   glyph:"晴", desc:"視野清晰，全員命中 +5" },
+  rain:   { name:"雨天",   glyph:"雨", desc:"遠程攻擊（距離 2 格以上）命中 −10" },
+  fog:    { name:"霧天",   glyph:"霧", desc:"敵人藏在霧中，靠近才現形；遠程命中 −5" },
+  snow:   { name:"雪天",   glyph:"雪", desc:"積雪難行，全員移動 −1" },
+  leaves: { name:"落葉風", glyph:"葉", desc:"順風助箭，遠程命中 +5、暴擊 +5" }
 };
 
 var PARTY = [
@@ -811,29 +879,46 @@ var PARTY = [
   { id:"p-axe",    name:"葛蕾塔", cls:"axe"    },
   { id:"p-archer", name:"米拉",   cls:"archer" },
   { id:"p-mage",   name:"尤娜",   cls:"mage"   },
-  { id:"p-cleric", name:"諾艾爾", cls:"cleric" }
+  { id:"p-cleric", name:"諾艾爾", cls:"cleric" },
+  { id:"p-simon",  name:"賽門",   cls:"crossbow" },   // 第一章救出妹妹傑米後加入的弩手
+  { id:"p-nate",   name:"尼特",   cls:"thief"    },   // 第二章加入的僱傭兵盜賊
+  { id:"p-leilo",  name:"雷洛",   cls:"greatsword" }  // 第三章加入的獸族豹人重劍士
 ];
+/* 每章出擊名單：第一章賽門加入成七人隊，第二章尼特加入成八人隊，
+   第三章雷洛加入成九人隊（各章 partyIds） */
+function stageRoster(idx){
+  var st = STAGES[idx];
+  if (st && st.partyIds) return st.partyIds.slice();
+  return PARTY.slice(0, 7).map(function(p){ return p.id; });
+}
+function partyEntry(id){ return PARTY.filter(function(p){ return p.id === id; })[0]; }
 
 var STAGES = [
   {
     name:"第一章・河畔遭遇戰", short:"河畔平原",
     objective:"擊敗所有敵軍",
-    intro:"帝國軍渡河而來，守住橋頭，擊退他們！",
+    land:"河畔平原・橋頭、淺灘與蘆葦叢",
+    partyIds:["p-sword","p-lance","p-axe","p-archer","p-mage","p-cleric","p-simon"],
+    weatherPool:[["sunny",3],["rain",3],["fog",2],["leaves",2]],
+    intro:"帝國軍渡河而來，還在橋頭欺負弩手賽門的妹妹傑米。救出傑米、守住橋頭，擊退他們！南北淺灘也能涉水繞行，蘆葦叢是弓手的埋伏點。",
     dialogue:[
-      { who:"p-sword", text:"帝國軍已經渡河了。橋頭就是我們的防線——一步也不能退。" },
-      { who:"帝國劍士", text:"王國的殘兵還想守橋？讓開，這片平原歸帝國了。" },
-      { who:"p-archer", text:"亞連，弓手就位。站上高地、躲進草叢，讓他們先嚐嚐箭雨。" }
+      { who:"傑米", text:"放開我！哥哥——！" },
+      { who:"帝國劍士", text:"小鬼，橋頭現在歸帝國了。想過去，叫你哥哥拿錢來贖。" },
+      { who:"p-simon", text:"傑米！……你們找錯人了。放開我妹妹，不然這把重弩可不認人。" },
+      { who:"p-sword", text:"帝國軍連孩子都欺負？亞連在此——賽門，我們一起把傑米救出來！" },
+      { who:"p-simon", text:"……謝了。傑米，先躲到蘆葦叢後面別出來。賽門的重弩，從今天起跟你們走。" },
+      { who:"p-archer", text:"亞連，弓手就位。躲進蘆葦高草、守住橋頭，讓他們先嚐嚐箭雨——小心他們從淺灘繞過來。" }
     ],
     theme:"sunset",
     terrain:[
-      "..f...w..f",
-      "....f.w...",
-      ".f....w.f.",
+      "..g..mdg.f",
+      ".f..g.w.g.",
+      ".g....w.f.",
       "....ssbss.",
-      "..f.ssbss.",
-      "....f.w.f.",
-      ".f....w...",
-      "..f...w.f."
+      "..g.ssbss.",
+      "....g.w.f.",
+      ".f..m.wg..",
+      "..g..mdg.f"
     ],
     heights:[
       "0000001222",
@@ -845,35 +930,40 @@ var STAGES = [
       "0000001000",
       "0000000000"
     ],
-    partyPos:{ "p-sword":[2,3], "p-lance":[2,4], "p-axe":[1,3], "p-archer":[1,2], "p-mage":[1,5], "p-cleric":[0,4] },
+    partyPos:{ "p-sword":[2,3], "p-lance":[2,4], "p-axe":[1,3], "p-archer":[1,2], "p-mage":[1,5], "p-cleric":[0,4], "p-simon":[0,2] },
     enemies:[
       { name:"帝國劍士", cls:"sword",  x:8, y:3 },
       { name:"帝國槍兵", cls:"lance",  x:8, y:4 },
       { name:"帝國斧兵", cls:"axe",    x:7, y:2 },
       { name:"帝國弓兵", cls:"archer", x:9, y:3 },
-      { name:"帝國法師", cls:"mage",   x:8, y:6 }
+      { name:"帝國法師", cls:"mage",   x:8, y:6 },
+      { name:"帝國僧侶", cls:"cleric", x:9, y:5 }
     ],
     enemyScale:{ hp:0.92, atk:-1, def:0 }
   },
   {
     name:"第二章・森林遺跡", short:"森林遺跡",
     objective:"擊敗所有敵軍",
-    intro:"遺跡深處有伏兵。善用森林掩護與高地，逐一擊破！",
+    land:"森林遺跡・石柱、碎石掩體與藤蔓地",
+    partyIds:["p-sword","p-lance","p-axe","p-archer","p-mage","p-cleric","p-simon","p-nate"],
+    weatherPool:[["fog",3],["leaves",3],["rain",2],["sunny",2]],
+    intro:"遺跡深處有伏兵，僱傭兵盜賊尼特在此加入隊伍。石柱擋路、碎石是掩體，善用森林與高地逐一擊破！",
     dialogue:[
-      { who:"p-mage", text:"石板路上有新腳印……遺跡裡埋伏著帝國軍，大家小心。" },
+      { who:"p-mage", text:"石板路上有新腳印……遺跡裡埋伏著帝國軍。躲到碎石與石柱後面，別走藤蔓地。" },
+      { who:"p-nate", text:"先別動手。我是僱傭兵尼特，帝國欠我三個月佣金——這筆帳，我打算跟你們一起討。雙匕借你們用。" },
       { who:"遺跡法師", text:"被發現了嗎？無妨，森林會替我們收屍。" },
       { who:"p-axe", text:"哈！那就看看誰先倒下。葛蕾塔的斧頭可不認路，只認敵人！" }
     ],
     theme:"forest",
     terrain:[
-      "f..f..r..f",
-      "..f.ss.f..",
-      ".f.s..s.r.",
-      "..f.ssf...",
-      ".r.fss..f.",
-      "...f..s.f.",
-      "f..r.ss...",
-      "..f...f..f"
+      "f..f..p..f",
+      "..v.ssuf..",
+      ".f.s..suv.",
+      "..v.ssf.u.",
+      ".p.fss..f.",
+      ".v.f.usu..",
+      "f.upss.v..",
+      "..v.f.uf.f"
     ],
     heights:[
       "1100000011",
@@ -885,36 +975,41 @@ var STAGES = [
       "1100001110",
       "1110000111"
     ],
-    partyPos:{ "p-sword":[1,6], "p-lance":[2,6], "p-axe":[1,5], "p-archer":[0,5], "p-mage":[0,6], "p-cleric":[1,7] },
+    partyPos:{ "p-sword":[1,6], "p-lance":[2,6], "p-axe":[1,5], "p-archer":[0,5], "p-mage":[0,6], "p-cleric":[1,7], "p-simon":[0,4], "p-nate":[2,5] },
     enemies:[
       { name:"遺跡劍士", cls:"sword",  x:8, y:1 },
       { name:"遺跡槍兵", cls:"lance",  x:8, y:2 },
       { name:"遺跡斧兵", cls:"axe",    x:7, y:1 },
       { name:"遺跡弓兵", cls:"archer", x:9, y:0 },
       { name:"遺跡法師", cls:"mage",   x:9, y:2 },
-      { name:"遺跡僧侶", cls:"cleric", x:8, y:0 }
+      { name:"遺跡僧侶", cls:"cleric", x:8, y:0 },
+      { name:"遺跡傭兵", cls:"sword",  x:7, y:3 }
     ],
     enemyScale:{ hp:1.0, atk:0, def:0 }
   },
   {
     name:"第三章・王城高地", short:"王城高地",
     objective:"擊敗黑鐵將軍沃爾夫",
-    intro:"沃爾夫將軍坐鎮高地。攻上石階，結束這場戰爭！",
+    land:"王城高地・石階、城垛與王座紅毯",
+    partyIds:["p-sword","p-lance","p-axe","p-archer","p-mage","p-cleric","p-simon","p-nate","p-leilo"],
+    weatherPool:[["snow",3],["sunny",2],["fog",2],["rain",2],["leaves",1]],
+    intro:"沃爾夫將軍坐鎮高地，獸族重劍士雷洛在此加入隊伍。攻上石階、奪下城垛，結束這場戰爭！",
     dialogue:[
       { who:"黑鐵將軍沃爾夫", text:"一路打到王城高地……亞連，你的劍比傳聞中更值得一戰。" },
       { who:"p-sword", text:"沃爾夫，今天就在這裡結束。蒼輝之地，不屬於帝國。" },
-      { who:"p-cleric", text:"大家跟緊我。只要還站著，我就不會讓任何人倒下。" }
+      { who:"p-cleric", text:"大家跟緊我，沿石階往上推。只要還站著，我就不會讓任何人倒下。" },
+      { who:"p-leilo", text:"王城高地是獸族的獵場。沃爾夫，我的大劍等你很久了——雷洛與你們同行！" }
     ],
     theme:"castle",
     terrain:[
-      "sssssssrs.",
-      "sssssssss.",
-      "..fsssssf.",
-      ".f..ssss..",
-      "....fsss..",
-      ".f....ss.f",
-      "..f...s...",
-      "....f....f"
+      "kssss.tcct",
+      "ksssssecct",
+      "..fssetcct",
+      ".f..sces.k",
+      "....fsec..",
+      ".f...esec.",
+      "..e..es...",
+      ".e..f..e.f"
     ],
     heights:[
       "2223333332",
@@ -926,7 +1021,7 @@ var STAGES = [
       "0000011110",
       "0000000110"
     ],
-    partyPos:{ "p-sword":[2,6], "p-lance":[3,6], "p-axe":[1,6], "p-archer":[1,7], "p-mage":[2,7], "p-cleric":[0,6] },
+    partyPos:{ "p-sword":[2,6], "p-lance":[3,6], "p-axe":[1,6], "p-archer":[1,7], "p-mage":[2,7], "p-cleric":[0,6], "p-simon":[0,7], "p-nate":[3,7], "p-leilo":[4,6] },
     enemies:[
       { name:"黑鐵將軍沃爾夫", cls:"axe",    x:8, y:0, boss:true },
       { name:"近衛劍士",       cls:"sword",  x:7, y:1 },
@@ -934,7 +1029,8 @@ var STAGES = [
       { name:"城牆弓兵",       cls:"archer", x:9, y:1 },
       { name:"宮廷法師",       cls:"mage",   x:8, y:2 },
       { name:"宮廷僧侶",       cls:"cleric", x:9, y:0 },
-      { name:"近衛劍士",       cls:"sword",  x:5, y:3 }
+      { name:"近衛劍士",       cls:"sword",  x:5, y:3 },
+      { name:"近衛槍兵",       cls:"lance",  x:5, y:4 }
     ],
     enemyScale:{ hp:1.08, atk:1, def:1 }
   }
@@ -942,14 +1038,14 @@ var STAGES = [
 
 var THEMES = {
   /* HD-2D：沉穩暖光、去飽和大地色，場景是連續地面而非浮島 */
-  sunset:{ sky:["#2e2a20","#3a3526","#33301f","#222014"], far:"#3d4028", mid:"#454a2c",
-           grass:["#677f45","#617a41","#6d8649"], forest:"#4c6636", stone:"#9a8f78", side:"#5d4630", sideStone:"#5c5548",
-           water:"#3f6d82", sun:"#e8c98a", ground:"#5a6e3e" },
-  forest:{ sky:["#23281c","#2c3122","#272d1e","#1a1e14"], far:"#303824", mid:"#39422a",
-           grass:["#5c7440","#566e3c","#627a44"], forest:"#425c30", stone:"#948a74", side:"#54402c", sideStone:"#575044",
-           water:"#3a6579", sun:"#d8e0ae", ground:"#4f6338" },
-  castle:{ sky:["#2c261e","#38302a","#322c24","#201c16"], far:"#3c362c", mid:"#474035",
-           grass:["#5f7744","#5a7140","#657d48"], forest:"#496334", stone:"#a29882", side:"#5a4632", sideStone:"#5f584c",
+  sunset:{ sky:["#33291c","#40351f","#38301e","#241c10"], far:"#45452a", mid:"#4e5230",
+           grass:["#71894a","#6a8144","#78914f"], forest:"#52703a", stone:"#a2947a", side:"#63492e", sideStone:"#605849",
+           water:"#47809a", sun:"#f0d092", ground:"#61763f" },
+  forest:{ sky:["#1e241a","#272e20","#232a1c","#151a10"], far:"#2b3522", mid:"#333f27",
+           grass:["#546e3c","#4f6838","#5a7440"], forest:"#3c5730", stone:"#8d927c", side:"#4c3c28", sideStone:"#52564a",
+           water:"#376173", sun:"#d8e0ae", ground:"#475c34" },
+  castle:{ sky:["#2a2118","#372b20","#312820","#1d1712"], far:"#3a3228", mid:"#463c30",
+           grass:["#5a6e42","#55683e","#606f46"], forest:"#445e32", stone:"#a89c84", side:"#5c4832", sideStone:"#625a4c",
            water:"#3d6a80", sun:"#eebd8a", ground:"#7d7462" }
 };
 
@@ -1042,6 +1138,7 @@ var G = {
   pendingAction:null, pendingTarget:null, inspect:null,
   hover:null, shake:0, time:0,
   partyState:{}, stageSnapshot:null,
+  weather:"sunny", fogDensity:"clear",   // 天氣與霧的濃淡（thick 濃霧／thin 薄霧／clear 霧散）
   stats:{ kills:0, rounds:0 }
 };
 var particles = [], floaters = [], projectiles = [], slashes = [];
@@ -1061,7 +1158,66 @@ function hash2(x,y){ var h = (x*73856093) ^ (y*19349663); h = (h ^ (h>>13)) * 12
 function inBounds(x,y){ return x>=0 && y>=0 && x<COLS && y<ROWS; }
 function terrainAt(x,y){ return G.stage.terrain[y].charAt(x); }
 function heightAt(x,y){ return parseInt(G.stage.heights[y].charAt(x), 10); }
-function isBlocked(x,y){ var t = terrainAt(x,y); return t==="w" || t==="r"; }
+function terrainDefAt(x,y){ return TERRAIN[terrainAt(x,y)] || TERRAIN["."]; }
+function isBlocked(x,y){ return !!terrainDefAt(x,y).blocked; }
+/* ---------- 天氣與霧 ---------- */
+function setWeather(key){
+  G.weather = WEATHERS[key] ? key : "sunny";
+  G.fogDensity = G.weather === "fog" ? "thick" : "clear";
+}
+function rollWeather(stageIdx, exclude){
+  var pool = (STAGES[stageIdx] && STAGES[stageIdx].weatherPool) || [["sunny",1]];
+  var total = 0;
+  pool.forEach(function(e){ if (e[0] !== exclude) total += e[1]; });
+  if (!total) return pool[0][0];
+  var r = Math.random() * total;
+  for (var i=0;i<pool.length;i++){
+    if (pool[i][0] === exclude) continue;
+    r -= pool[i][1];
+    if (r <= 0) return pool[i][0];
+  }
+  return pool[0][0];
+}
+function fogSight(){
+  if (G.weather !== "fog") return 99;
+  return G.fogDensity === "thick" ? 2 : G.fogDensity === "thin" ? 3 : 99;
+}
+function weatherLabel(){
+  var w = WEATHERS[G.weather] || WEATHERS.sunny;
+  if (G.weather === "fog"){
+    if (G.fogDensity === "thick") return "霧天（濃霧・視野 2 格）";
+    if (G.fogDensity === "thin") return "霧天（薄霧・視野 3 格）";
+    return "霧天（霧已散）";
+  }
+  return w.name;
+}
+function minDistToPlayer(u){
+  var best = 99;
+  G.units.forEach(function(p){
+    if (p.team === "player" && p.alive) best = Math.min(best, dist(u.x,u.y,p.x,p.y));
+  });
+  return best;
+}
+/* 霧中敵人：藏起來看不見，只剩霧影＋問號。靠近到視野內、出手攻擊或
+   被打中（fogRevealed，持續一回合）、或正在說話時現形。 */
+function isHiddenEnemy(u){
+  if (!u || u.team !== "enemy" || !u.alive) return false;
+  if (G.phase !== "battle" || G.weather !== "fog" || fogSight() >= 99) return false;
+  if (u.fogRevealed) return false;
+  if (G.dialogue && dialogueSpeaker(G.dialogue.lines[G.dialogue.idx]) === u) return false;
+  return minDistToPlayer(u) > fogSight();
+}
+function displayName(u){ return isHiddenEnemy(u) ? "霧中敵人" : u.name; }
+function effectiveMove(u){ return Math.max(2, u.move - (G.weather === "snow" ? 1 : 0)); }
+/* 天氣對命中的影響（dist 為攻擊距離） */
+function weatherHitBonus(d){
+  if (G.weather === "sunny") return 5;
+  if (d >= 2 && G.weather === "rain") return -10;
+  if (d >= 2 && G.weather === "fog") return -5;
+  if (d >= 2 && G.weather === "leaves") return 5;
+  return 0;
+}
+function weatherCritBonus(d){ return (d >= 2 && G.weather === "leaves") ? 5 : 0; }
 function unitAt(x,y){ for (var i=0;i<G.units.length;i++){ var u=G.units[i]; if (u.alive && u.x===x && u.y===y) return u; } return null; }
 function tileCenter(x,y){
   var h = inBounds(Math.round(x),Math.round(y)) ? heightAt(clamp(Math.round(x),0,COLS-1), clamp(Math.round(y),0,ROWS-1)) : 0;
@@ -1087,21 +1243,22 @@ function drawBackground(t){
   sky.addColorStop(0, th.sky[0]); sky.addColorStop(.4, th.sky[1]);
   sky.addColorStop(.75, th.sky[2]); sky.addColorStop(1, th.sky[3]);
   ctx.fillStyle = sky; ctx.fillRect(0,0,960,640);
+  var sunF = G.weather==="rain"||G.weather==="fog" ? .32 : G.weather==="snow" ? .55 : G.weather==="leaves" ? .82 : 1.15;
   var sun = ctx.createRadialGradient(790,40,10,790,40,520);
-  sun.addColorStop(0,"rgba(255,214,150,.17)"); sun.addColorStop(.5,"rgba(255,196,120,.06)");
+  sun.addColorStop(0,"rgba(255,214,150,"+(.17*sunF)+")"); sun.addColorStop(.5,"rgba(255,196,120,"+(.06*sunF)+")");
   sun.addColorStop(1,"rgba(255,196,120,0)");
   ctx.fillStyle = sun; ctx.fillRect(0,0,960,640);
 
   // 連續地面：棋盤外延的等角地面，場景不中斷、不浮空
   function apronTerr(x,y){
-    if (themeName==="castle") return "s";
+    if (themeName==="castle") return hash2(x*7+3,y*5+1) > .86 ? "." : "s";
     if (themeName==="sunset"){
-      if (x===6) return "w";
+      if (x===6 && y!==0 && y!==7) return "w";
       if ((y===3||y===4) && x>=4) return "s";
-      return ".";
+      return hash2(x*7+3,y*5+1) > .88 ? "f" : ".";
     }
     if (x-y===4 || x+y===11) return "s";
-    return ".";
+    return hash2(x*7+3,y*5+1) > .78 ? "f" : ".";
   }
   for (var sum=-7; sum<=26; sum++){
     for (var x=-5;x<=14;x++){
@@ -1113,6 +1270,7 @@ function drawBackground(t){
       var terr = apronTerr(x,y), v = hash2(x*3+7,y*5+1);
       var col;
       if (terr==="w") col = shade(th.water,.82+v*.2);
+      else if (terr==="f") col = shade(th.forest,.85+v*.22);
       else if (terr==="s") col = shade(th.stone,.84+v*.2);
       else col = shade(th.grass[Math.floor(v*3)%3], .9+v*.18);
       diamond(c.x,c.y,TILE_W+1,TILE_H+1);
@@ -1169,8 +1327,24 @@ function drawBackground(t){
     ctx.fillRect(-10,0,980,64);
     for (var bx=0;bx<960;bx+=64) ctx.fillRect(bx,64,34,16);
     ctx.fillRect(60,0,74,118); ctx.fillRect(826,0,74,118);
+    // 遠景城牆明暗：右側受光面略亮、磚層線與垛口頂光，低對比不搶人物
+    ctx.fillStyle = "rgba(255,214,160,.07)";
+    ctx.fillRect(480,0,490,64); ctx.fillRect(97,0,37,118); ctx.fillRect(863,0,37,118);
+    ctx.fillStyle = "rgba(0,0,0,.18)";
+    ctx.fillRect(-10,0,300,64); ctx.fillRect(60,0,20,118); ctx.fillRect(826,0,20,118);
+    ctx.strokeStyle = "rgba(0,0,0,.22)"; ctx.lineWidth = 1.4;
+    for (var bl=16;bl<64;bl+=16){
+      ctx.beginPath(); ctx.moveTo(-10,bl); ctx.lineTo(970,bl); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(255,226,180,.16)";
+    for (var bx2=0;bx2<960;bx2+=64) ctx.fillRect(bx2,64,34,3);
+    ctx.fillRect(60,114,74,4); ctx.fillRect(826,114,74,4);
     ctx.fillStyle = "rgba(122,44,40,.75)";
     ctx.fillRect(88,26,18,58); ctx.fillRect(854,26,18,58);
+    ctx.fillStyle = "rgba(0,0,0,.25)";               // 掛旗折面陰影
+    ctx.fillRect(88,26,6,58); ctx.fillRect(854,26,6,58);
+    ctx.fillStyle = "rgba(216,178,106,.5)";
+    ctx.fillRect(88,26,18,3); ctx.fillRect(854,26,18,3);
     [[92,14],[858,14],[300,30],[640,30]].forEach(function(wd,wi){
       var fl=.68+.22*Math.sin(ambT(t)*.006+wi*2.1)+.1*Math.sin(ambT(t)*.017+wi*5.3);   // 窗光閃爍
       ctx.fillStyle = "rgba(255,205,130,"+fl+")";
@@ -1343,11 +1517,13 @@ function shade(hex, f){
 }
 function tileTopColor(x,y){
   var th = G.theme, t = terrainAt(x,y), v = hash2(x,y);
-  if (t==="w") return th.water;
-  if (t==="s") return shade(th.stone, .94 + v*.12);
+  if (t==="w" || t==="d") return th.water;
+  if (t==="s" || t==="t" || t==="e") return shade(th.stone, .94 + v*.12);
   if (t==="b") return "#a67c52";
-  if (t==="r") return shade(th.stone, .8 + v*.1);
-  if (t==="f") return shade(th.forest, .92 + v*.16);
+  if (t==="r" || t==="p" || t==="k" || t==="u") return shade(th.stone, .8 + v*.1);
+  if (t==="f" || t==="v" || t==="g") return shade(th.forest, .92 + v*.16);
+  if (t==="m") return "#6b5638";
+  if (t==="c") return "#7e2f36";
   return th.grass[Math.floor(v*3) % 3];
 }
 /* 地磚質感快取：每種地形×高度×4 種變化預先繪製，逐幀只貼圖 */
@@ -1374,7 +1550,7 @@ function drawTileArt(g, terr, v, depth){
   var th = G.theme;
   var seed = v*37 + terr.charCodeAt(0)*11;
   function rnd(i){ return hash2(seed + i*3, seed*2 + i*7); }
-  var sideBase = (terr==="s" || terr==="r") ? th.sideStone : th.side;
+  var sideBase = ("sr uptekc".indexOf(terr) >= 0) ? th.sideStone : th.side;
   // 側面：暗色土石層，只在高低差處露出
   function side(pts, f){
     g.save();
@@ -1408,10 +1584,16 @@ function drawTileArt(g, terr, v, depth){
   g.beginPath(); g.moveTo(0,-20); g.lineTo(40,0); g.lineTo(0,20); g.lineTo(-40,0); g.closePath(); g.clip();
   var base;
   if (terr==="w") base = shade(th.water,.94+v*.08);
+  else if (terr==="d") base = shade(th.water,1.12+v*.08);
   else if (terr==="s") base = shade(th.stone,.9);
   else if (terr==="b") base = "#5f462c";
-  else if (terr==="r") base = shade(th.stone,.78);
-  else if (terr==="f") base = shade(th.forest,.96+v*.05);
+  else if (terr==="r" || terr==="k") base = shade(th.stone,.74);
+  else if (terr==="p" || terr==="u") base = shade(th.stone,.84);
+  else if (terr==="t" || terr==="e") base = shade(th.stone,.94);
+  else if (terr==="c") base = "#7e2f36";
+  else if (terr==="m") base = "#6b5638";
+  else if (terr==="f" || terr==="v") base = shade(th.forest,.96+v*.05);
+  else if (terr==="g") base = shade(th.forest,1.08+v*.05);
   else base = th.grass[v % 3];
   g.fillStyle = base; g.fillRect(-42,-22,84,44);
   // 暖光由右上灑下
@@ -1442,13 +1624,23 @@ function drawTileArt(g, terr, v, depth){
       g.stroke();
     }
   }
-  if (terr==="." || terr==="f"){
+  if (terr==="." || terr==="f" || terr==="g" || terr==="v"){
     // 像素化草地：土斑、亮草、暗草三層斑點
     speckle(30, 250, ["rgba(92,74,44,.34)","rgba(74,60,36,.30)"], 5);
     speckle(95, 300, ["rgba(24,34,14,.34)","rgba(150,170,96,.36)","rgba(214,224,164,.26)","rgba(70,96,46,.4)"], 3.2);
-    tufts(terr==="f" ? 10 : 8, 400);
+    tufts(terr==="f" ? 10 : terr==="g" ? 14 : 8, 400);
     speckle(5, 700, ["#e6ddba","#d8c26a","#d89a92"], 2.2);
-  } else if (terr==="s"){
+    if (terr==="v"){   // 藤蔓曲線
+      g.strokeStyle = "rgba(46,74,36,.85)"; g.lineWidth = 2; g.lineCap = "round";
+      for (var vn=0; vn<4; vn++){
+        var vx0=-30+rnd(2600+vn)*18, vy0=-12+vn*7+rnd(2650+vn)*4;
+        g.beginPath(); g.moveTo(vx0,vy0);
+        g.quadraticCurveTo(vx0+22,vy0-7,vx0+44,vy0+2);
+        g.quadraticCurveTo(vx0+56,vy0+7,vx0+66,vy0-2); g.stroke();
+      }
+      speckle(16, 2700, ["rgba(140,180,96,.8)","rgba(90,130,62,.8)"], 3);
+    }
+  } else if (terr==="s" || terr==="t" || terr==="e" || terr==="u" || terr==="p" || terr==="k"){
     // 石板地：大小石板＋深縫＋磨損斑點（參考圖的廣場地面）
     var row=0;
     for (var ry=-20; ry<20; ry+=10, row++){
@@ -1482,7 +1674,30 @@ function drawTileArt(g, terr, v, depth){
     [[-24,-7],[0,-12],[24,-7],[-24,8],[0,12],[24,8]].forEach(function(nl){
       g.beginPath(); g.arc(nl[0],nl[1],1.7,0,6.29); g.fill();
     });
-  } else if (terr==="w"){
+    if (terr==="e"){   // 石階階面線
+      g.strokeStyle = "rgba(40,36,28,.65)"; g.lineWidth = 2.2;
+      for (var stp=-1; stp<=1; stp++){
+        g.beginPath(); g.moveTo(-34, stp*9+4); g.lineTo(34, stp*9-4); g.stroke();
+        g.strokeStyle = "rgba(255,248,226,.28)";
+        g.beginPath(); g.moveTo(-34, stp*9+2); g.lineTo(34, stp*9-6); g.stroke();
+        g.strokeStyle = "rgba(40,36,28,.65)";
+      }
+    }
+    if (terr==="u") speckle(30, 2800, ["rgba(30,28,20,.45)","rgba(240,234,210,.32)"], 4.2);
+  } else if (terr==="c"){
+    speckle(36, 2900, ["rgba(40,10,14,.4)","rgba(220,150,130,.22)"], 3);
+    g.strokeStyle = "rgba(216,178,106,.85)"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0,-16); g.lineTo(32,0); g.lineTo(0,16); g.lineTo(-32,0); g.closePath(); g.stroke();
+    g.strokeStyle = "rgba(216,178,106,.45)"; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(0,-12); g.lineTo(24,0); g.lineTo(0,12); g.lineTo(-24,0); g.closePath(); g.stroke();
+  } else if (terr==="m"){
+    speckle(50, 3000, ["rgba(40,30,16,.45)","rgba(150,124,84,.4)","rgba(90,110,120,.35)"], 4);
+    g.fillStyle = "rgba(110,140,150,.4)";
+    [[-14,-3,13],[12,5,10],[2,-8,8]].forEach(function(pd){
+      g.beginPath(); g.ellipse(pd[0],pd[1],pd[2],pd[2]*.34,0,0,6.29); g.fill();
+    });
+    tufts(3, 3100);
+  } else if (terr==="w" || terr==="d"){
     var wg = g.createLinearGradient(0,-20,0,20);
     wg.addColorStop(0,"rgba(190,226,235,.20)"); wg.addColorStop(1,"rgba(10,30,44,.28)");
     g.fillStyle = wg; g.fillRect(-42,-22,84,44);
@@ -1499,6 +1714,13 @@ function drawTileArt(g, terr, v, depth){
     speckle(26, 2000, ["rgba(28,26,20,.32)","rgba(238,232,210,.20)"], 3);
     tufts(3, 2300);
   }
+  if (terr==="d"){   // 淺灘露出水面的踏腳石
+    g.fillStyle = shade(th.stone,.92);
+    g.strokeStyle = "rgba(34,32,22,.7)"; g.lineWidth = 1.4;
+    [[-16,2,8],[2,-4,9],[17,5,7]].forEach(function(st){
+      g.beginPath(); g.ellipse(st[0],st[1],st[2],st[2]*.42,0,0,6.29); g.fill(); g.stroke();
+    });
+  }
   g.restore();
   // 細縫（不再粗描邊）
   g.beginPath(); g.moveTo(0,-20); g.lineTo(40,0); g.lineTo(0,20); g.lineTo(-40,0); g.closePath();
@@ -1509,7 +1731,7 @@ function drawTile(x,y,t){
   var h = heightAt(x,y), c = tileCenterH(x,y,h), terr = terrainAt(x,y);
   var img = getTileCanvas(x,y);
   ctx.drawImage(img, c.x - TILE_W/2 - 3, c.y - TILE_H/2 - 3, img.width / RENDER_SCALE, img.height / RENDER_SCALE);
-  if (terr==="w"){                                  // 河水順流：波紋往下游漂移（不進快取）
+  if (terr==="w" || terr==="d"){                    // 河水／淺灘順流：波紋往下游漂移（不進快取）
     ctx.save(); diamond(c.x, c.y, TILE_W-2, TILE_H-1); ctx.clip();
     ctx.lineWidth = 2; ctx.lineCap = "round";
     for (var w2=0; w2<2; w2++){
@@ -1529,8 +1751,9 @@ function drawTile(x,y,t){
     }
     ctx.restore();
   }
-  if (terr==="." || terr==="f"){                    // 草叢隨風擺（快取地磚之上的動態草尖）
-    var wind = Math.sin(ambT(t)*.0016 + x*.85 + y*1.25);
+  if (terr==="." || terr==="f" || terr==="g" || terr==="v"){   // 草叢隨風擺（落葉風／雨天擺得更兇）
+    var windAmp = G.weather==="leaves" ? 2.1 : G.weather==="rain" ? 1.5 : 1;
+    var wind = Math.sin(ambT(t)*.0016 + x*.85 + y*1.25) * windAmp;
     ctx.strokeStyle = terr==="f" ? "rgba(96,128,66,.75)" : "rgba(84,112,56,.7)";
     ctx.lineWidth = 1.6; ctx.lineCap = "round";
     ctx.beginPath();
@@ -1541,6 +1764,23 @@ function drawTile(x,y,t){
       ctx.moveTo(gxp, gyp); ctx.quadraticCurveTo(gxp+lean2*.4, gyp-4, gxp-1.6+lean2, gyp-7.5);
       ctx.moveTo(gxp+3, gyp); ctx.quadraticCurveTo(gxp+3+lean2*.4, gyp-4.5, gxp+4.2+lean2, gyp-9);
     }
+    ctx.stroke();
+  }
+  if (G.weather==="snow" && terr!=="w"){            // 積雪：格面薄薄一層白＋雪斑（不蓋住格線）
+    ctx.save(); diamond(c.x, c.y, TILE_W-2, TILE_H-1); ctx.clip();
+    ctx.fillStyle = "rgba(232,238,244,.20)";
+    ctx.fillRect(c.x-TILE_W/2, c.y-TILE_H/2, TILE_W, TILE_H);
+    ctx.fillStyle = "rgba(244,248,252,.55)";
+    for (var sn=0; sn<7; sn++)
+      ctx.fillRect(c.x+(hash2(x*23+sn,y*29)-.5)*62, c.y+(hash2(x*31,y*37+sn)-.5)*28, 4.5, 2);
+    ctx.restore();
+  }
+  if (G.weather==="rain" && terr!=="w" && terr!=="d"){   // 雨滴落在格面上的小漣漪
+    var rp = (hash2(x*41,y*43) + ambT(t)*.0009) % 1;
+    ctx.strokeStyle = "rgba(205,228,240,"+(.34*(1-rp))+")"; ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(c.x+(hash2(x*47,y*53)-.5)*44, c.y+(hash2(x*59,y*61)-.5)*20,
+      2+rp*7, 1+rp*3, 0, 0, 6.29);
     ctx.stroke();
   }
   if (h > 0){                                       // 高度標記
@@ -1602,6 +1842,313 @@ function drawTileDecor(x,y,t){
     ctx.stroke();
     ctx.fillStyle = "rgba(110,150,72,.95)";          // 苔蘚
     ctx.beginPath(); ctx.arc(c.x-14,c.y+6,3.6,0,6.29); ctx.arc(c.x+17,c.y+8,3,0,6.29); ctx.fill();
+  } else if (terr==="g"){
+    // 蘆葦：高莖退到格子後方與兩側隨風搖，站進去的單位仍看得見上半身
+    var rsw = Math.sin(ambT(t||0)*.0016 + x*1.3 + y*1.7) * (G.weather==="leaves" ? 4.4 : 2.2);
+    ctx.lineCap = "round";
+    for (var rd=0; rd<7; rd++){
+      var rx2 = c.x - 34 + rd*11 + (hash2(x*3+rd,y*7)-.5)*5;
+      var ry2 = c.y + 8 - Math.abs(rd-3)*2.2;
+      var rh = 30 + hash2(x*5+rd,y*11)*16;
+      ctx.strokeStyle = rd%2 ? "rgba(96,128,66,.92)" : "rgba(78,108,54,.92)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(rx2, ry2);
+      ctx.quadraticCurveTo(rx2+rsw*.4, ry2-rh*.6, rx2+rsw, ry2-rh); ctx.stroke();
+      ctx.fillStyle = "rgba(122,92,54,.95)";          // 蒲棒
+      ctx.beginPath(); ctx.ellipse(rx2+rsw, ry2-rh-3, 2.4, 5, rsw*.04, 0, 6.29); ctx.fill();
+    }
+  } else if (terr==="m"){
+    var mp = (hash2(x*13,y*17) + ambT(t||0)*.0006) % 1;   // 泥水窪反光漣漪
+    ctx.strokeStyle = "rgba(215,235,242,"+(.4*(1-mp))+")"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(c.x-8, c.y+3, 3+mp*11, 1.4+mp*4.4, 0, 0, 6.29); ctx.stroke();
+  } else if (terr==="d"){
+    ctx.fillStyle = shade(th.stone,.98);
+    ctx.strokeStyle = "rgba(34,32,22,.85)"; ctx.lineWidth = 2;
+    [[-24,6,8],[22,8,7]].forEach(function(st2){
+      ctx.beginPath(); ctx.ellipse(c.x+st2[0], c.y+st2[1], st2[2], st2[2]*.44, 0, 0, 6.29);
+      ctx.fill(); ctx.stroke();
+    });
+  } else if (terr==="u"){
+    // 遺跡碎石：斷柱殘段＋碎石堆，靠後角不擋單位
+    ctx.fillStyle = "rgba(14,16,10,.4)";
+    ctx.beginPath(); ctx.ellipse(c.x-14,c.y+11,24,6,0,0,6.29); ctx.fill();
+    ctx.fillStyle = shade(th.stone,.9);
+    ctx.strokeStyle = "rgba(34,32,22,.9)"; ctx.lineWidth = 2.4; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(c.x-30,c.y+10); ctx.lineTo(c.x-26,c.y-16); ctx.lineTo(c.x-12,c.y-20);
+    ctx.lineTo(c.x-8,c.y+10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = shade(th.stone,1.04);
+    ctx.beginPath();
+    ctx.moveTo(c.x-26,c.y-16); ctx.lineTo(c.x-12,c.y-20); ctx.lineTo(c.x-6,c.y-14);
+    ctx.lineTo(c.x-20,c.y-10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    [[8,8,9],[22,10,7],[15,2,6]].forEach(function(rb){
+      ctx.fillStyle = shade(th.stone,.82+rb[2]*.02);
+      ctx.beginPath();
+      ctx.moveTo(c.x+rb[0]-rb[2],c.y+rb[1]+4); ctx.lineTo(c.x+rb[0],c.y+rb[1]-rb[2]);
+      ctx.lineTo(c.x+rb[0]+rb[2],c.y+rb[1]+4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    });
+    ctx.fillStyle = "rgba(110,150,72,.95)";
+    ctx.beginPath(); ctx.arc(c.x-24,c.y+4,3.4,0,6.29); ctx.arc(c.x+18,c.y+8,2.8,0,6.29); ctx.fill();
+  } else if (terr==="v"){
+    var vsw = Math.sin(ambT(t||0)*.0013 + x*1.6 + y)*1.2;
+    ctx.fillStyle = "#3d5e31";
+    [[-28,6,8],[28,8,7],[-18,-4,6]].forEach(function(vb){
+      ctx.beginPath(); ctx.arc(c.x+vb[0]+vsw,c.y+vb[1],vb[2],0,6.29); ctx.fill();
+    });
+    ctx.fillStyle = "rgba(178,205,122,.85)";
+    ctx.fillRect(c.x-31+vsw,c.y+1,2.6,2); ctx.fillRect(c.x+25+vsw,c.y+3,2.6,2);
+    ctx.fillRect(c.x-20+vsw,c.y-8,2.4,1.8);
+  } else if (terr==="p"){
+    // 遺跡石柱：退到格子後角，柱身有苔與裂紋
+    var px3 = c.x - 17, py3 = c.y + 9;
+    ctx.fillStyle = "rgba(14,16,10,.42)";
+    ctx.beginPath(); ctx.ellipse(px3,py3+3,17,5,0,0,6.29); ctx.fill();
+    ctx.fillStyle = shade(th.stone,.86);
+    ctx.strokeStyle = "rgba(34,32,22,.92)"; ctx.lineWidth = 2.4; ctx.lineJoin = "round";
+    ctx.fillRect(px3-9, py3-52, 18, 52); ctx.strokeRect(px3-9, py3-52, 18, 52);
+    ctx.fillStyle = shade(th.stone,1.02);
+    ctx.fillRect(px3-13, py3-60, 26, 9); ctx.strokeRect(px3-13, py3-60, 26, 9);
+    ctx.fillRect(px3-12, py3-4, 24, 7); ctx.strokeRect(px3-12, py3-4, 24, 7);
+    ctx.strokeStyle = "rgba(40,38,28,.55)"; ctx.lineWidth = 1.6;
+    [-4,1,6].forEach(function(fl2){
+      ctx.beginPath(); ctx.moveTo(px3+fl2,py3-50); ctx.lineTo(px3+fl2,py3-6); ctx.stroke();
+    });
+    ctx.beginPath(); ctx.moveTo(px3-6,py3-38); ctx.lineTo(px3-1,py3-28); ctx.lineTo(px3-5,py3-18); ctx.stroke();
+    ctx.fillStyle = "rgba(110,150,72,.9)";
+    ctx.beginPath(); ctx.arc(px3-7,py3-12,3.6,0,6.29); ctx.arc(px3+6,py3-46,3,0,6.29); ctx.fill();
+    ctx.fillStyle = shade(th.stone,.8);
+    ctx.beginPath();
+    ctx.moveTo(c.x+12,c.y+11); ctx.lineTo(c.x+20,c.y+1); ctx.lineTo(c.x+29,c.y+11);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(34,32,22,.9)"; ctx.lineWidth = 2.2; ctx.stroke();
+  } else if (terr==="t" || terr==="k"){
+    /* 立體城牆／城垛：等角石砌塊體——頂面走道最亮、右前（東南）面受
+       暖光、左前（西南）面背光壓暗；磚石逐塊色差＋灰縫、簷口凸邊、
+       底座收邊、垛口是帶頂面與側面的小石塊（不是扁方塊），牆面有
+       箭孔與掛旗，旗幟隨風飄。城垛（t）只沿格子後緣築低 parapet，
+       站上去的單位在前面完整可見；城牆（k）是整格高牆體。 */
+    var isWall = terr==="k";
+    var stoneC = th.stone;
+    var snowTop = G.weather==="snow";
+    function P(px,py){ return [c.x+px, c.y+py]; }
+    function up(pt,h){ return [pt[0], pt[1]-h]; }
+    function lerpPt(a,b,f){ return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]; }
+    function poly(pts, fill, strokeW){
+      ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+      for (var i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+      ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+      if (strokeW){
+        ctx.strokeStyle = "rgba(38,30,20,.88)"; ctx.lineWidth = strokeW;
+        ctx.lineJoin = "round"; ctx.stroke();
+      }
+    }
+    /* 磚石面：逐塊明暗色差＋橫向磚層縫＋錯縫直縫＋斑點，裁切在面內。
+       a/b 為頂邊左右、cc/d 為底邊右左。 */
+    function brickFace(a,b,cc,d,rows,cols,seedOff){
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]);
+      ctx.lineTo(cc[0],cc[1]); ctx.lineTo(d[0],d[1]); ctx.closePath(); ctx.clip();
+      var r,col;
+      for (r=0;r<rows;r++) for (col=0;col<cols;col++){
+        var f0=col/cols, f1=(col+1)/cols, g0=r/rows, g1=(r+1)/rows;
+        var q=[lerpPt(lerpPt(a,b,f0),lerpPt(d,cc,f0),g0),
+               lerpPt(lerpPt(a,b,f1),lerpPt(d,cc,f1),g0),
+               lerpPt(lerpPt(a,b,f1),lerpPt(d,cc,f1),g1),
+               lerpPt(lerpPt(a,b,f0),lerpPt(d,cc,f0),g1)];
+        var hv = hash2(x*17+seedOff+r*7+col*13, y*19+seedOff+col*3+r*11);
+        poly(q, hv>.62 ? "rgba(255,242,214,.10)" : hv<.3 ? "rgba(28,20,12,.12)" : "rgba(0,0,0,0)", 0);
+      }
+      ctx.strokeStyle = "rgba(52,42,30,.52)"; ctx.lineWidth = 1.3;
+      for (r=1;r<rows;r++){
+        var la=lerpPt(a,d,r/rows), lb=lerpPt(b,cc,r/rows);
+        ctx.beginPath(); ctx.moveTo(la[0],la[1]); ctx.lineTo(lb[0],lb[1]); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,246,220,.14)";
+        ctx.beginPath(); ctx.moveTo(la[0],la[1]+1.3); ctx.lineTo(lb[0],lb[1]+1.3); ctx.stroke();
+        ctx.strokeStyle = "rgba(52,42,30,.52)";
+      }
+      for (r=0;r<rows;r++){
+        var off = (r%2) ? .5/cols : 0;
+        for (col=1;col<cols;col++){
+          var f = col/cols + off; if (f>=1) continue;
+          var ta=lerpPt(lerpPt(a,b,f),lerpPt(d,cc,f),r/rows);
+          var tb=lerpPt(lerpPt(a,b,f),lerpPt(d,cc,f),(r+1)/rows);
+          ctx.beginPath(); ctx.moveTo(ta[0],ta[1]); ctx.lineTo(tb[0],tb[1]); ctx.stroke();
+        }
+      }
+      for (var sp=0;sp<14;sp++){
+        var sf=hash2(x*23+seedOff+sp,y*29+sp), sg=hash2(x*31+sp,y*13+seedOff+sp);
+        var spp=lerpPt(lerpPt(a,b,sf),lerpPt(d,cc,sf),sg);
+        ctx.fillStyle = sp%3 ? "rgba(30,24,16,.28)" : "rgba(255,244,216,.20)";
+        ctx.fillRect(spp[0],spp[1],3,2);
+      }
+      ctx.restore();
+    }
+    /* 後緣 parapet：沿 W-N、N-E 兩邊的矮牆帶＋立體垛口＋轉角石塊。
+       內側面朝向鏡頭：西北段朝東南受光較亮，東北段朝西南較暗；
+       垛口有頂面（最亮）與側面（暗），厚度看得出來。 */
+    function parapet(wPt,nPt,ePt,bandH,merH){
+      var wi=[wPt[0]+3,wPt[1]+6], ni=[nPt[0],nPt[1]+7], ei=[ePt[0]-3,ePt[1]+6];
+      var segs=[
+        { oa:wPt, ob:nPt, ia:wi, ib:ni, f:1.0,  fr:[[.06,.28],[.42,.64]] },
+        { oa:nPt, ob:ePt, ia:ni, ib:ei, f:.72,  fr:[[.36,.58],[.72,.94]] }
+      ];
+      // 兩端側面（厚度收邊）
+      poly([wPt,wi,up(wi,bandH),up(wPt,bandH)], shade(stoneC,.55), 1.8);
+      poly([ei,ePt,up(ePt,bandH),up(ei,bandH)], shade(stoneC,.82), 1.8);
+      segs.forEach(function(sg,si){
+        // 矮牆帶內側面＋磚縫
+        poly([up(sg.ia,bandH),up(sg.ib,bandH),sg.ib,sg.ia], shade(stoneC,sg.f*.94), 2);
+        brickFace(up(sg.ia,bandH),up(sg.ib,bandH),sg.ib,sg.ia,1,4,si*40+5);
+        // 牆帶頂面（走道邊緣，最亮）
+        poly([up(sg.oa,bandH),up(sg.ob,bandH),up(sg.ib,bandH),up(sg.ia,bandH)],
+             shade(stoneC,1.16), 1.6);
+        if (snowTop)
+          poly([up(sg.oa,bandH),up(sg.ob,bandH),up(sg.ib,bandH),up(sg.ia,bandH)],
+               "rgba(240,246,250,.4)", 0);
+        // 垛口石塊
+        sg.fr.forEach(function(fr){
+          var ia0=lerpPt(sg.ia,sg.ib,fr[0]), ia1=lerpPt(sg.ia,sg.ib,fr[1]);
+          var oa0=lerpPt(sg.oa,sg.ob,fr[0]), oa1=lerpPt(sg.oa,sg.ob,fr[1]);
+          var b0=up(ia0,bandH), b1=up(ia1,bandH);
+          // 側面（朝段尾方向，暗面）
+          poly([b1,up(oa1,bandH),up(oa1,bandH+merH),up(b1,merH)], shade(stoneC,.58), 1.6);
+          // 內側正面
+          poly([b0,b1,up(b1,merH),up(b0,merH)], shade(stoneC,sg.f*1.04), 1.8);
+          // 頂面
+          poly([up(oa0,bandH+merH),up(oa1,bandH+merH),up(b1,merH),up(b0,merH)],
+               shade(stoneC,1.22), 1.6);
+          if (snowTop)
+            poly([up(oa0,bandH+merH),up(oa1,bandH+merH),up(b1,merH),up(b0,merH)],
+                 "rgba(244,248,252,.55)", 0);
+          // 正面受光邊高光
+          ctx.strokeStyle = "rgba(255,248,226,.35)"; ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(b0[0]+1,up(b0,merH)[1]+1.5); ctx.lineTo(b1[0]-1,up(b1,merH)[1]+1.5);
+          ctx.stroke();
+        });
+      });
+      // 轉角石塊：兩面＋菱形頂，坐在 N 角
+      var aL=lerpPt(ni,wi,.2), aR=lerpPt(ni,ei,.2), ch=bandH+merH+2;
+      poly([up(aL,bandH),up(ni,bandH),up(ni,ch),up(aL,ch)], shade(stoneC,1.04), 1.8);
+      poly([up(ni,bandH),up(aR,bandH),up(aR,ch),up(ni,ch)], shade(stoneC,.74), 1.8);
+      poly([up(nPt,ch),up(aR,ch),up(ni,ch),up(aL,ch)], shade(stoneC,1.24), 1.6);
+      if (snowTop) poly([up(nPt,ch),up(aR,ch),up(ni,ch),up(aL,ch)],
+                        "rgba(244,248,252,.55)", 0);
+    }
+    if (isWall){
+      // 地面投影（往東南偏，陽光在右上）
+      ctx.fillStyle = "rgba(12,11,8,.42)";
+      ctx.beginPath(); ctx.ellipse(c.x+7,c.y+19,42,9,0,0,6.29); ctx.fill();
+      var N=P(0,-50), E=P(38,-31), S=P(0,-12), W=P(-38,-31);
+      var Wb=P(-38,-1), Sb=P(0,18), Eb=P(38,-1);
+      // 左前（西南）背光面、右前（東南）受光面
+      poly([W,S,Sb,Wb], shade(stoneC,.60), 2.2);
+      brickFace(W,S,Sb,Wb,4,4,101);
+      poly([W,S,Sb,Wb], "rgba(38,44,62,.12)", 0);
+      poly([S,E,Eb,Sb], shade(stoneC,.92), 2.2);
+      brickFace(S,E,Eb,Sb,4,4,202);
+      poly([S,E,Eb,Sb], "rgba(255,190,120,.09)", 0);
+      // 簷口凸邊：頂邊下方的亮帶＋其下陰影線，牆體有層次
+      poly([W,S,[S[0],S[1]+5],[W[0],W[1]+5]], shade(stoneC,.74), 1.6);
+      poly([S,E,[E[0],E[1]+5],[S[0],S[1]+5]], shade(stoneC,1.05), 1.6);
+      ctx.strokeStyle = "rgba(30,24,16,.55)"; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(W[0],W[1]+6.5); ctx.lineTo(S[0],S[1]+6.5); ctx.lineTo(E[0],E[1]+6.5);
+      ctx.stroke();
+      // 底座收邊（深色 plinth）
+      poly([[Wb[0],Wb[1]-6],[Sb[0],Sb[1]-6],Sb,Wb], shade(stoneC,.46), 1.8);
+      poly([[Sb[0],Sb[1]-6],[Eb[0],Eb[1]-6],Eb,Sb], shade(stoneC,.66), 1.8);
+      // 中央垂直稜線高光（轉角受光）
+      ctx.strokeStyle = "rgba(255,246,220,.4)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(S[0],S[1]+5); ctx.lineTo(Sb[0],Sb[1]-6); ctx.stroke();
+      // 箭孔：深窄孔＋微光，左右面各一
+      [[lerpPt(lerpPt(W,S,.55),lerpPt(Wb,Sb,.55),.42), .8],
+       [lerpPt(lerpPt(S,E,.3),lerpPt(Sb,Eb,.3),.42), 1]].forEach(function(sl){
+        var sx=sl[0][0], sy=sl[0][1];
+        ctx.fillStyle = "rgba(18,14,10,.92)";
+        ctx.beginPath();
+        ctx.moveTo(sx-2,sy-5); ctx.lineTo(sx+2,sy-5); ctx.lineTo(sx+1.4,sy+5);
+        ctx.lineTo(sx-1.4,sy+5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(255,205,130,"+(.55*sl[1])+")";
+        ctx.fillRect(sx-.7,sy-2,1.4,3.4);
+        ctx.strokeStyle = "rgba(255,246,220,.3)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(sx+2.6,sy-5); ctx.lineTo(sx+2,sy+5); ctx.stroke();
+      });
+      // 掛旗：右前受光面垂下紅布金邊，布角隨風微擺
+      var bw2 = Math.sin(ambT(t||0)*.004 + x*1.7 + y*2.3)*1.6;
+      var bt0=lerpPt(S,E,.52), bt1=lerpPt(S,E,.86);
+      bt0=[bt0[0],bt0[1]+7]; bt1=[bt1[0],bt1[1]+7];
+      var bb1=[bt1[0]-2+bw2,bt1[1]+19], bb0=[bt0[0]-2+bw2*.6,bt0[1]+19];
+      var bmid=[(bb0[0]+bb1[0])/2,(bb0[1]+bb1[1])/2-4];
+      ctx.beginPath();
+      ctx.moveTo(bt0[0],bt0[1]); ctx.lineTo(bt1[0],bt1[1]);
+      ctx.lineTo(bb1[0],bb1[1]); ctx.lineTo(bmid[0],bmid[1]); ctx.lineTo(bb0[0],bb0[1]);
+      ctx.closePath();
+      ctx.fillStyle = "#8e2f2c"; ctx.fill();
+      ctx.strokeStyle = "rgba(216,178,106,.9)"; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = "rgba(60,16,14,.55)"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(lerpPt(bt0,bt1,.36)[0],lerpPt(bt0,bt1,.36)[1]+1);
+      ctx.lineTo(lerpPt(bb0,bb1,.36)[0],lerpPt(bb0,bb1,.36)[1]-2); ctx.stroke();
+      ctx.fillStyle = "#e8c578";                    // 金色菱形徽記
+      var em=lerpPt(lerpPt(bt0,bt1,.5),lerpPt(bb0,bb1,.5),.42);
+      ctx.beginPath();
+      ctx.moveTo(em[0],em[1]-4.4); ctx.lineTo(em[0]+3.4,em[1]);
+      ctx.lineTo(em[0],em[1]+4.4); ctx.lineTo(em[0]-3.4,em[1]);
+      ctx.closePath(); ctx.fill();
+      // 頂面走道：石板線＋暖光
+      poly([N,E,S,W], shade(stoneC,1.10), 2);
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(N[0],N[1]); ctx.lineTo(E[0],E[1]);
+      ctx.lineTo(S[0],S[1]); ctx.lineTo(W[0],W[1]); ctx.closePath(); ctx.clip();
+      ctx.strokeStyle = "rgba(52,42,30,.45)"; ctx.lineWidth = 1.3;
+      [.33,.66].forEach(function(f){
+        var p1=lerpPt(W,N,f), p2=lerpPt(S,E,f), p3=lerpPt(N,E,f), p4=lerpPt(W,S,f);
+        ctx.beginPath(); ctx.moveTo(p1[0],p1[1]); ctx.lineTo(p2[0],p2[1]);
+        ctx.moveTo(p3[0],p3[1]); ctx.lineTo(p4[0],p4[1]); ctx.stroke();
+      });
+      for (var tsp=0;tsp<12;tsp++){
+        ctx.fillStyle = tsp%3 ? "rgba(30,24,16,.22)" : "rgba(255,246,220,.3)";
+        ctx.fillRect(c.x+(hash2(x*37+tsp,y*41)-.5)*58,
+                     c.y-31+(hash2(x*43,y*47+tsp)-.5)*26, 3.2, 2);
+      }
+      if (snowTop){ ctx.fillStyle = "rgba(240,246,250,.32)";
+                    ctx.fillRect(c.x-40,c.y-52,80,42); }
+      ctx.restore();
+      // 後緣 parapet＋垛口
+      parapet(W,N,E,7,9);
+      // 旗杆＋飄揚三角旗（兩段明暗折面）
+      var poleTop=P(0,-84), poleBot=P(0,-56);
+      ctx.strokeStyle = "#4a3826"; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(poleBot[0],poleBot[1]);
+      ctx.lineTo(poleTop[0],poleTop[1]); ctx.stroke();
+      ctx.fillStyle = "#e8c578";
+      ctx.beginPath(); ctx.arc(poleTop[0],poleTop[1]-2,2.6,0,6.29); ctx.fill();
+      var fw = Math.sin(ambT(t||0)*.007 + x*2.1 + y)*2.6;
+      var fw2 = Math.sin(ambT(t||0)*.007 + x*2.1 + y + 1.2)*3.4;
+      var tip=[poleTop[0]+27, poleTop[1]+6+fw2];
+      ctx.beginPath();                              // 上折面（亮紅）
+      ctx.moveTo(poleTop[0]+1,poleTop[1]+1);
+      ctx.quadraticCurveTo(poleTop[0]+14,poleTop[1]+1+fw,tip[0],tip[1]);
+      ctx.quadraticCurveTo(poleTop[0]+13,poleTop[1]+7+fw*.6,poleTop[0]+1,poleTop[1]+8);
+      ctx.closePath(); ctx.fillStyle = "#b03a34"; ctx.fill();
+      ctx.beginPath();                              // 下折面（暗紅）
+      ctx.moveTo(poleTop[0]+1,poleTop[1]+8);
+      ctx.quadraticCurveTo(poleTop[0]+13,poleTop[1]+7+fw*.6,tip[0],tip[1]);
+      ctx.quadraticCurveTo(poleTop[0]+12,poleTop[1]+13+fw*.5,poleTop[0]+1,poleTop[1]+14);
+      ctx.closePath(); ctx.fillStyle = "#7e2724"; ctx.fill();
+      ctx.strokeStyle = "rgba(216,178,106,.75)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(poleTop[0]+1,poleTop[1]+1);
+      ctx.quadraticCurveTo(poleTop[0]+14,poleTop[1]+1+fw,tip[0],tip[1]); ctx.stroke();
+    } else {
+      // 城垛：後緣低 parapet＋垛口，牆腳陰影落在格面上
+      ctx.fillStyle = "rgba(12,11,8,.34)";
+      ctx.beginPath(); ctx.ellipse(c.x+4,c.y+6,40,8,0,0,6.29); ctx.fill();
+      parapet(P(-40,-3),P(0,-23),P(40,-3),11,8);
+    }
+  } else if (terr==="e"){
+    ctx.strokeStyle = "rgba(255,248,226,.4)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(c.x-30,c.y+9); ctx.lineTo(c.x+30,c.y-3); ctx.stroke();
   } else if (terr==="." && hash2(x*13+3,y*17+5) > .8){
     // 草原偶見小石與灌木（靠後角，不擋單位）
     ctx.fillStyle = shade(th.stone,.92);
@@ -1711,7 +2258,10 @@ var PIX = {
   axe:    { main:"#b44f24", dark:"#7c3315", light:"#e07a4a", hair:"#74301e" },
   archer: { main:"#2e7d52", dark:"#1d5436", light:"#7fc96b", hair:"#2f5527" },
   mage:   { main:"#7448b8", dark:"#4a3380", light:"#b388ff", hair:"#553a80" },
-  cleric: { main:"#c79a3f", dark:"#8a6a2c", light:"#f2e3b3", hair:"#a87f2e" }
+  cleric: { main:"#c79a3f", dark:"#8a6a2c", light:"#f2e3b3", hair:"#a87f2e" },
+  greatsword: { main:"#7d8894", dark:"#4c545e", light:"#c3ccd4", hair:"#9aa4ae" },
+  crossbow: { main:"#3f6b3a", dark:"#2a4a28", light:"#9bc46b", hair:"#4a3826" },
+  thief:  { main:"#3a3a40", dark:"#242428", light:"#8a2f33", hair:"#1c1c20" }
 };
 /* ---- 四向角色圖（AI 生圖 → Pixel Snapper 像素化 → 去背切圖）----
    每職業四張：南（正面）北（背面）東（右側）西（左側），面朝哪邊就換哪張。
@@ -1760,7 +2310,13 @@ var SPRITE_ANCHOR = {
   "unit-mage-e": [0.488, 0.976], "unit-mage-n": [0.489, 0.992], 
   "unit-mage-s": [0.498, 0.997], "unit-mage-w": [0.502, 0.976], 
   "unit-sword-e": [0.477, 0.996], "unit-sword-n": [0.490, 1.000], 
-  "unit-sword-s": [0.494, 1.000], "unit-sword-w": [0.530, 0.996]
+  "unit-sword-s": [0.494, 1.000], "unit-sword-w": [0.530, 0.996],
+  "unit-greatsword-e": [0.520, 0.981], "unit-greatsword-n": [0.500, 0.981],
+  "unit-greatsword-s": [0.460, 0.981], "unit-greatsword-w": [0.470, 0.981],
+  "unit-crossbow-e": [0.390, 0.990], "unit-crossbow-n": [0.569, 0.990],
+  "unit-crossbow-s": [0.453, 0.990], "unit-crossbow-w": [0.549, 0.990],
+  "unit-thief-e": [0.433, 0.990], "unit-thief-n": [0.475, 0.990],
+  "unit-thief-s": [0.488, 0.990], "unit-thief-w": [0.552, 0.990]
 };
 /* 身體高度已在切圖時統一（150px，沃夫 187.5px＝1.25 倍），不需再逐職業校正倍率；
    保留 SPRITE_SCALE 供日後微調，缺值即 1。 */
@@ -1768,7 +2324,7 @@ var SPRITE_SCALE = {};
 var SPRITE_DIRS = ["e","s","w","n"];   // 對應 DIRS：0東 1南 2西 3北
 var ENEMY_SPRITES = { sword:1, archer:1, lance:1, mage:1, axe:1, cleric:1 };
 var spriteImgs = {}, spriteVariants = {};
-var SPRITE_VER = "?v=24";   // 換圖時改版號，避開瀏覽器快取到舊圖／失敗回應
+var SPRITE_VER = "?v=26";   // 換圖時改版號，避開瀏覽器快取到舊圖／失敗回應
 // v17：去背時暗色身體（黑袍／暗鎧／披風）因接近背景色被整片吃成
 // 透明破洞，人物看起來透視——52 張角色圖的內部破洞已以周邊顏色
 // 修補為不透明，法線圖同位置一併修補；之後換圖勿再用顏色鍵去背。
@@ -1807,6 +2363,19 @@ var SPRITE_VER = "?v=24";   // 換圖時改版號，避開瀏覽器快取到舊�
 // 東西向本來一右一左。棋盤繪製倍率改回 1.0（大小已含在圖裡，
 // 不再另外放大），西洋棋底座同步放大為 1.25 倍；敵人小圖畫布
 // 對沃夫略縮，避免金角被畫布上緣裁掉。
+// v26：新夥伴賽門（弩手，第一章救出妹妹傑米後加入）與尼特
+// （僱傭兵盜賊，第二章加入）換進遊戲（chang 以 Gemini 生成、
+// Pixel Snapper 16 色、法線對照與臉量測確認：臉高／身體高
+// 賽門 0.258、尼特 0.262，均無嘴線）。切圖同 v22 流程（連通
+// 元件分四向、只移除背景色像素、重弩／箭袋／雙短匕完整）、
+// 身體等高 150px、四向法線圖重算、錨點依頭部＋腿部中心重算；
+// 站西洋棋底座、果凍跳躍與其他夥伴相同。
+// v25：第三章新夥伴雷洛（獸族豹人重劍士，chang 以 Gemini 生成、
+// Pixel Snapper 16 色、法線對照與臉量測確認後加入；臉高／身體高
+// 0.321 是豹臉無頭髮蓋額頭的自然比例，無嘴線）。切圖同 v22 流程
+// （連通元件分四向、只移除背景色像素、大劍與尾巴完整）、身體等高
+// 150px、四向法線圖重算、錨點依身體中心與靴底重算；站西洋棋底座、
+// 果凍跳躍與其他夥伴相同。
 function loadSpriteImg(key, src){
   var im = new Image();
   var tries = 0;
@@ -1818,7 +2387,7 @@ function loadSpriteImg(key, src){
   spriteImgs[key] = im;
 }
 (function preloadSprites(){
-  ["sword","lance","axe","archer","mage","cleric"].forEach(function(cls){
+  ["sword","lance","axe","archer","mage","cleric","greatsword","crossbow","thief"].forEach(function(cls){
     SPRITE_DIRS.forEach(function(d){
       loadSpriteImg("unit-" + cls + "-" + d, "assets/unit-" + cls + "-" + d + ".png" + SPRITE_VER);
     });
@@ -1828,8 +2397,8 @@ function loadSpriteImg(key, src){
       loadSpriteImg("enemy-" + cls + "-" + d, "assets/enemy-" + cls + "-" + d + ".png" + SPRITE_VER);
     });
   });
-  ["sword","lance","axe","archer","mage","cleric"].forEach(function(cls){
-    SPRITE_DIRS.forEach(function(d){   // 我方六職業四向法線貼圖
+  ["sword","lance","axe","archer","mage","cleric","greatsword","crossbow","thief"].forEach(function(cls){
+    SPRITE_DIRS.forEach(function(d){   // 我方九職業四向法線貼圖
       loadSpriteImg("unit-" + cls + "-" + d + "-normal", "assets/unit-" + cls + "-" + d + "-normal.png" + SPRITE_VER);
     });
   });
@@ -1951,7 +2520,8 @@ function spriteHeight(u, scale){
    敵人暗紅／暗紫／黑系，頭目沃夫黑底金邊、底座大一圈。 */
 var BASE_COLORS = {
   player: { sword:"#2c4a7d", lance:"#27616e", axe:"#3d5a80",
-            archer:"#2e6b46", mage:"#3b4a8f", cleric:"#e8e0cc" },
+            archer:"#2e6b46", mage:"#3b4a8f", cleric:"#e8e0cc", greatsword:"#4a5560",
+            crossbow:"#556b2f", thief:"#2f333d" },
   enemy:  { sword:"#6e2430", lance:"#5c2438", axe:"#3a2a33",
             archer:"#5f2f26", mage:"#43265e", cleric:"#33253f", boss:"#23202b" }
 };
@@ -2290,6 +2860,11 @@ function drawPixelWeapon(g, u, C, t, OUT, team, pal){
     R(0,-5,1,1,gold);
   } else if (u.cls==="archer"){
     R(2,-8,1,3,brown); R(3,-5,1,3,brown); R(3,-2,1,3,brown); R(2,1,1,3,brown);  // 弓身階梯弧
+  } else if (u.cls==="crossbow"){
+    R(-4,-2,9,1,brown); R(-4,-3,1,3,brown); R(4,-3,1,3,brown);   // 重弩橫拿
+    R(0,-2,5,1,metalLight);                                       // 弩箭
+  } else if (u.cls==="thief"){
+    R(0,-1,1,2,brown); R(0,-6,1,5,metalLight); R(1,-5,1,3,metal);  // 短匕
   } else if (u.cls==="mage"){
     R(0,-13,1,19,"#4a3826");
     R(-1,-16,3,3,"#9a6fe0"); R(-1,-16,1,1,"#ffffff");   // 法球
@@ -2774,15 +3349,17 @@ function drawForeground(t){
    透明度壓低，不影響看棋盤與操作）。 */
 function drawCloudShadows(t){
   var at = ambT(t);
+  var spd = G.weather==="leaves" ? 2.2 : G.weather==="rain" ? 1.5 : 1;
+  var dark = G.weather==="rain" ? 1.7 : G.weather==="sunny" ? .8 : 1;
   for (var i=0;i<3;i++){
     var rx = 200 + hash2(i,211)*80;
-    var cx = ((hash2(i,213)*1250 + at*(.011 + i*.0035)) % 1350) - 195;
+    var cx = ((hash2(i,213)*1250 + at*(.011 + i*.0035)*spd) % 1350) - 195;
     var cy = 190 + i*150 + Math.sin(at*.00021 + i*2.2)*26;
     ctx.save();
     ctx.translate(cx, cy); ctx.scale(1, .36);
     var cg = ctx.createRadialGradient(0,0,10,0,0,rx);
-    cg.addColorStop(0,"rgba(18,24,16,.11)");
-    cg.addColorStop(.65,"rgba(18,24,16,.06)");
+    cg.addColorStop(0,"rgba(18,24,16,"+(.11*dark)+")");
+    cg.addColorStop(.65,"rgba(18,24,16,"+(.06*dark)+")");
     cg.addColorStop(1,"rgba(18,24,16,0)");
     ctx.fillStyle = cg;
     ctx.beginPath(); ctx.arc(0,0,rx,0,6.29); ctx.fill();
@@ -2791,19 +3368,150 @@ function drawCloudShadows(t){
 }
 /* 落葉：小葉片隨風斜落、左右飄移（城堡章節不落葉）。 */
 function drawFallingLeaves(t){
-  if (G.stage && G.stage.theme === "castle") return;
+  var windy = G.weather === "leaves";
+  if (G.stage && G.stage.theme === "castle" && !windy) return;
+  if (G.weather === "rain" || G.weather === "snow") return;
   var at = ambT(t);
-  for (var i=0;i<15;i++){
-    var p = (hash2(i,223) + at*.000028*(.75 + hash2(i,227)*.6)) % 1;
-    var lx = hash2(i,229)*1080 - p*150 + Math.sin(at*.0011 + i*1.9)*15;
+  var count = windy ? 42 : 15;
+  for (var i=0;i<count;i++){
+    var p = (hash2(i,223) + at*(windy?.00005:.000028)*(.75 + hash2(i,227)*.6)) % 1;
+    var lx = hash2(i,229)*1080 - p*(windy?320:150) + Math.sin(at*.0011 + i*1.9)*(windy?26:15);
     var ly = 40 + p*580;
-    var la = Math.sin(p*Math.PI)*.5;
+    var la = Math.sin(p*Math.PI)*(windy?.72:.5);
     ctx.save();
     ctx.translate(lx, ly);
     ctx.rotate(Math.sin(at*.0016 + i*2.4)*.9);
-    ctx.fillStyle = i%3===0 ? "rgba(216,194,106,"+la+")" : "rgba(150,180,96,"+la+")";
-    ctx.fillRect(-2.6,-1.4,5.2,2.8);
+    ctx.fillStyle = i%3===0 ? "rgba(216,194,106,"+la+")" : i%3===1 ? "rgba(150,180,96,"+la+")" : "rgba(206,140,74,"+la+")";
+    var ls = windy ? 1.35 : 1;
+    ctx.fillRect(-2.6*ls,-1.4*ls,5.2*ls,2.8*ls);
     ctx.restore();
+  }
+}
+
+/* 霧天格面霧層：視野外的格子蒙上霧（越遠越濃），視野內保持清晰，
+   玩家一眼看出「看得到哪裡」。畫在地形與人物之上、霧影標記之下。 */
+function drawFogTiles(t){
+  if (G.phase !== "battle" || G.weather !== "fog" || fogSight() >= 99) return;
+  var sight = fogSight(), at = ambT(t);
+  var densF = G.fogDensity === "thick" ? 1 : .72;
+  for (var y=0;y<ROWS;y++) for (var x=0;x<COLS;x++){
+    var d = 99;
+    G.units.forEach(function(p){
+      if (p.team==="player" && p.alive) d = Math.min(d, dist(x,y,p.x,p.y));
+    });
+    if (d <= sight) continue;
+    var h = heightAt(x,y), c = tileCenterH(x,y,h);
+    var a = Math.min(.09 + (d-sight)*.05, .24) * densF;
+    diamond(c.x, c.y, TILE_W-1, TILE_H-1);
+    ctx.fillStyle = "rgba(203,213,220,"+a+")";
+    ctx.fill();
+    // 格上漂移的霧團
+    var fx = c.x + Math.sin(at*.00035 + x*1.7 + y*2.3)*13;
+    var fy = c.y - 7 + Math.cos(at*.00028 + x*2.1 + y)*3;
+    var fg = ctx.createRadialGradient(fx,fy,2,fx,fy,42);
+    fg.addColorStop(0,"rgba(222,230,235,"+(a*.7)+")");
+    fg.addColorStop(1,"rgba(222,230,235,0)");
+    ctx.fillStyle = fg;
+    ctx.save(); ctx.translate(fx,fy); ctx.scale(1,.4); ctx.translate(-fx,-fy);
+    ctx.beginPath(); ctx.arc(fx,fy,42,0,6.29); ctx.fill(); ctx.restore();
+  }
+}
+/* 霧中敵人的霧影：暗影＋翻捲霧團＋問號，看得出「那裡有人」，
+   但看不出是誰、多少血。行動中問號會脈動提醒。 */
+function drawFogMarker(u, t){
+  var c = tileCenter(u.rx, u.ry);
+  var at = ambT(t);
+  var acting = G.active === u;
+  var bob = Math.sin(at*.003 + u.seed*9)*2.4;
+  ctx.save();
+  ctx.fillStyle = "rgba(16,20,24,.34)";
+  ctx.beginPath(); ctx.ellipse(c.x, c.y+10, 24, 7.5, 0, 0, 6.29); ctx.fill();
+  if (G.inspect === u || acting){
+    var pulse = .5 + Math.sin(t*.008)*.5;
+    diamond(c.x, c.y+2, TILE_W-8, TILE_H-4);
+    ctx.strokeStyle = acting ? "rgba(255,150,140,"+(.55+pulse*.4)+")" : "rgba(200,225,240,.75)";
+    ctx.lineWidth = 2.4; ctx.stroke();
+  }
+  for (var i=0;i<4;i++){
+    var px = c.x + Math.sin(at*.0009 + i*1.9 + u.seed*7)*13 + (i-1.5)*7;
+    var py = c.y - 8 - i*11 + Math.cos(at*.0011 + i*2.3)*3.4;
+    var pr = 17 - i*2.2;
+    var pg = ctx.createRadialGradient(px,py,1,px,py,pr+9);
+    pg.addColorStop(0,"rgba(216,226,232,.5)");
+    pg.addColorStop(.65,"rgba(190,202,210,.28)");
+    pg.addColorStop(1,"rgba(190,202,210,0)");
+    ctx.fillStyle = pg;
+    ctx.save(); ctx.translate(px,py); ctx.scale(1,.62); ctx.translate(-px,-py);
+    ctx.beginPath(); ctx.arc(px,py,pr+9,0,6.29); ctx.fill(); ctx.restore();
+  }
+  ctx.font = "900 " + (acting ? 30 : 26) + "px 'Noto Sans TC', sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = 6; ctx.strokeStyle = "rgba(24,30,36,.9)";
+  ctx.strokeText("?", c.x, c.y - 38 + bob);
+  ctx.fillStyle = acting ? "#ffd9d2" : "#eef3f6";
+  ctx.fillText("?", c.x, c.y - 38 + bob);
+  if (G.inspect === u || acting){
+    ctx.font = "900 13px 'Noto Sans TC', sans-serif";
+    ctx.lineWidth = 4.5; ctx.strokeStyle = "rgba(10,12,16,.92)";
+    ctx.strokeText("霧中敵人", c.x, c.y - 66 + bob);
+    ctx.fillStyle = "#e8eef2";
+    ctx.fillText("霧中敵人", c.x, c.y - 66 + bob);
+  }
+  ctx.restore();
+}
+/* 天氣畫面效果（螢幕座標、輕量、不擋格子與人物）：
+   雨絲／雪花／霧帶／晴光與整體色調。 */
+function drawWeather(t){
+  var at = ambT(t), w = G.weather;
+  var tint = w==="rain" ? "rgba(66,88,110,.11)" : w==="fog" ? "rgba(178,190,196,"+(G.fogDensity==="thick"?.05:G.fogDensity==="thin"?.038:.02)+")"
+    : w==="snow" ? "rgba(208,220,236,.08)" : w==="leaves" ? "rgba(196,172,92,.045)" : "rgba(255,206,132,.05)";
+  ctx.fillStyle = tint; ctx.fillRect(0,0,960,640);
+  if (w === "sunny"){
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var ry=0; ry<3; ry++){
+      var sway = Math.sin(at*.00022 + ry*2.1)*26;
+      var rg = ctx.createLinearGradient(880,0,420,640);
+      rg.addColorStop(0,"rgba(255,216,150,.075)"); rg.addColorStop(1,"rgba(255,216,150,0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(760+ry*86+sway, -10); ctx.lineTo(838+ry*86+sway, -10);
+      ctx.lineTo(430+ry*70+sway, 650); ctx.lineTo(310+ry*70+sway, 650);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  } else if (w === "rain"){
+    ctx.strokeStyle = "rgba(190,216,232,.34)"; ctx.lineWidth = 1.5; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (var i=0;i<95;i++){
+      var px = ((hash2(i,301)*1120 - at*.24) % 1120 + 1120) % 1120 - 80;
+      var py = ((hash2(i,307)*720 + at*.62*(0.8+hash2(i,311)*.45)) % 720 + 720) % 720 - 40;
+      var len = 11 + hash2(i,313)*8;
+      ctx.moveTo(px, py); ctx.lineTo(px - len*.24, py + len);
+    }
+    ctx.stroke();
+  } else if (w === "snow"){
+    for (var j=0;j<75;j++){
+      var sx = ((hash2(j,401)*1040 - at*.028) % 1040 + 1040) % 1040 - 40
+        + Math.sin(at*.0012 + j*1.7)*13;
+      var sy = ((hash2(j,409)*700 + at*.075*(0.7+hash2(j,419)*.6)) % 700 + 700) % 700 - 30;
+      var sr = 1.4 + hash2(j,421)*2.4;
+      ctx.fillStyle = "rgba(244,248,252,"+(.5+hash2(j,431)*.4)+")";
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 6.29); ctx.fill();
+    }
+  } else if (w === "fog"){
+    var densA = G.fogDensity==="thick" ? .07 : G.fogDensity==="thin" ? .05 : .025;
+    for (var f=0; f<6; f++){
+      var fx2 = ((hash2(f,501)*1250 + at*(.013+f*.003)) % 1400 + 1400) % 1400 - 220;
+      var fy2 = 70 + f*98 + Math.sin(at*.0004 + f*2.2)*15;
+      var fr = 210 + hash2(f,503)*130;
+      var fg2 = ctx.createRadialGradient(fx2,fy2,6,fx2,fy2,fr);
+      fg2.addColorStop(0,"rgba(218,227,233,"+densA+")");
+      fg2.addColorStop(1,"rgba(218,227,233,0)");
+      ctx.fillStyle = fg2;
+      ctx.save(); ctx.translate(fx2,fy2); ctx.scale(1,.3); ctx.translate(-fx2,-fy2);
+      ctx.beginPath(); ctx.arc(fx2,fy2,fr,0,6.29); ctx.fill(); ctx.restore();
+    }
   }
 }
 
@@ -2846,6 +3554,140 @@ function isValidTarget(u){
   if (!G.targets) return false;
   if (["attack","skill","heal","forecast"].indexOf(G.mode) < 0) return false;
   return G.targets.indexOf(u) >= 0;
+}
+/* 拋物線指引：選攻擊／技能／治療目標時，從行動單位拉一條拋物弧線到
+   目前鎖定的目標（滑鼠指向 > 選單選取 > 第一個目標；確認畫面鎖定
+   已選目標），弧高隨距離拉高、虛線與光點朝目標流動、末端箭頭＋
+   瞄準圈。其餘可選目標只畫淡弧，一眼看出全部選項又不搶焦點。
+   攻擊紅、技能金、治療綠。自己治自己時畫頭頂小圈，不拉直線。 */
+function focusedAimTarget(){
+  if (!G.active || !G.targets || !G.targets.length) return null;
+  if (G.mode === "forecast") return G.pendingTarget || null;
+  if (["attack","skill","heal"].indexOf(G.mode) < 0) return null;
+  if (G.hoverUnit && G.targets.indexOf(G.hoverUnit) >= 0) return G.hoverUnit;
+  if (G.hover){
+    var ht = G.targets.filter(function(u){ return u.x===G.hover.x && u.y===G.hover.y; })[0];
+    if (ht) return ht;
+  }
+  var it = (G.menuItems || [])[G.menuIdx];
+  if (it && it.id.indexOf("target:") === 0){
+    var mt = G.targets.filter(function(u){ return u.id === it.id.slice(7); })[0];
+    if (mt) return mt;
+  }
+  return G.targets[0];
+}
+function aimPoint(u, toward){
+  var c = tileCenter(u.rx, u.ry);
+  var x = c.x + (u.ox || 0), y = c.y + 9 + (u.oy || 0) - (u.boss ? 60 : 50);
+  if (toward){
+    var tc = tileCenter(toward.rx, toward.ry);
+    var dx = tc.x - c.x, dy = tc.y - c.y, len = Math.hypot(dx, dy) || 1;
+    x += dx / len * 13; y += dy / len * 6;
+  }
+  return { x:x, y:y };
+}
+function drawAimArc(att, target, t, col, strong){
+  var p0 = aimPoint(att, target), p1 = aimPoint(target, null);
+  p1.y += 6;   // 落點在目標胸口，不遮臉
+  ctx.save();
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (att === target){
+    // 自己治自己：頭頂一圈流動虛線小圈＋箭頭
+    var cc = tileCenter(att.rx, att.ry);
+    var cy = cc.y - 82, rx = 21, ry = 12;
+    ctx.shadowColor = "rgba(" + col + ",.85)"; ctx.shadowBlur = strong ? 9 : 4;
+    ctx.strokeStyle = "rgba(" + col + "," + (strong ? .95 : .4) + ")";
+    ctx.lineWidth = strong ? 3.2 : 2;
+    ctx.setLineDash([8, 6]);
+    ctx.lineDashOffset = REDUCED_MOTION ? 0 : -(t * .03 % 14);
+    ctx.beginPath(); ctx.ellipse(cc.x, cy, rx, ry, 0, 0, 6.29); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(" + col + ",1)";
+    ctx.beginPath();
+    ctx.moveTo(cc.x + rx + 5, cy); ctx.lineTo(cc.x + rx - 6, cy - 5);
+    ctx.lineTo(cc.x + rx - 6, cy + 5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    return;
+  }
+  var distPx = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+  var peak = clamp(distPx * .38, 30, 118);
+  function arcPt(p){
+    return { x:p0.x + (p1.x - p0.x) * p,
+             y:p0.y + (p1.y - p0.y) * p - 4 * peak * p * (1 - p) };
+  }
+  function strokeArc(width, style, dash){
+    ctx.strokeStyle = style; ctx.lineWidth = width;
+    ctx.setLineDash(dash || []);
+    if (dash) ctx.lineDashOffset = REDUCED_MOTION ? 0 : -(t * .045 % 16);
+    ctx.beginPath();
+    for (var i = 0; i <= 30; i++){
+      var q = arcPt(i / 30);
+      if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (strong){
+    ctx.shadowColor = "rgba(" + col + ",.8)"; ctx.shadowBlur = 10;
+    strokeArc(7.5, "rgba(" + col + ",.32)");
+    strokeArc(3.6, "rgba(" + col + ",.98)", [10, 6]);
+    ctx.shadowBlur = 0;
+    strokeArc(1.5, "rgba(255,250,238,.92)", [10, 6]);
+    // 朝目標流動的光點
+    for (var d = 0; d < 3; d++){
+      var dp = REDUCED_MOTION ? .25 + d * .25 : (t * .00042 + d / 3) % 1;
+      var dq = arcPt(dp);
+      ctx.fillStyle = "rgba(255,246,224," + (.25 + .75 * Math.sin(dp * Math.PI)) + ")";
+      ctx.shadowColor = "rgba(" + col + ",.95)"; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(dq.x, dq.y, 3.1, 0, 6.29); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    // 起點小圈
+    ctx.strokeStyle = "rgba(" + col + ",.9)"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(p0.x, p0.y, 4.6, 0, 6.29); ctx.stroke();
+    // 末端瞄準圈（呼吸脈動）＋沿弧線切線的箭頭
+    var pulse = .5 + Math.sin(t * .009) * .5;
+    ctx.strokeStyle = "rgba(" + col + "," + (.65 + pulse * .35) + ")";
+    ctx.lineWidth = 2.6;
+    ctx.shadowColor = "rgba(" + col + ",.85)"; ctx.shadowBlur = 7;
+    ctx.beginPath(); ctx.arc(p1.x, p1.y, 12.5 + pulse * 2.4, 0, 6.29); ctx.stroke();
+    ctx.shadowBlur = 0;
+    var ang = Math.atan2((p1.y - p0.y) + 4 * peak, p1.x - p0.x);
+    ctx.save(); ctx.translate(p1.x, p1.y); ctx.rotate(ang);
+    ctx.fillStyle = "rgba(" + col + ",1)";
+    ctx.strokeStyle = "rgba(255,250,238,.95)"; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(9, 0); ctx.lineTo(-6, -6.4); ctx.lineTo(-2.6, 0); ctx.lineTo(-6, 6.4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  } else {
+    strokeArc(2.1, "rgba(" + col + ",.34)", [7, 7]);
+    ctx.fillStyle = "rgba(" + col + ",.5)";
+    ctx.beginPath(); ctx.arc(p1.x, p1.y, 3, 0, 6.29); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawAimGuide(t){
+  if (G.phase !== "battle" || G.dialogue || !G.active || !G.active.alive) return;
+  if (["attack","skill","heal","forecast"].indexOf(G.mode) < 0) return;
+  if (!G.targets || !G.targets.length) return;
+  var u = G.active;
+  var isHeal = G.pendingAction === "heal" ||
+    (G.pendingAction === "attack" && classOf(u).healer) ||
+    (G.pendingAction === "skill" && u.cls === "cleric");
+  var col = isHeal ? "110,227,165" : G.pendingAction === "skill" ? "255,209,102" : "255,92,78";
+  if (G.mode === "forecast" && !G.pendingTarget && isSelfAoE(u, G.pendingAction)){
+    // 旋風斬／群體治癒：每個受影響單位都拉一條
+    G.targets.forEach(function(target){ drawAimArc(u, target, t, col, true); });
+    return;
+  }
+  var focused = focusedAimTarget();
+  if (!focused) return;
+  if (G.mode !== "forecast")
+    G.targets.forEach(function(target){
+      if (target !== focused) drawAimArc(u, target, t, col, false);
+    });
+  drawAimArc(u, focused, t, col, true);
 }
 function drawScene(t){
   ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
@@ -2901,8 +3743,12 @@ function drawScene(t){
       var rowUnits = G.units.filter(function(u){
         return Math.round(u.rx)+Math.round(u.ry)===sum2 && (u.alive || u.alpha>0);
       }).sort(function(a,b){ return a.rx-b.rx; });
-      rowUnits.forEach(function(u){ drawUnitOnBoard(u,t); });   // 平面 4：動畫角色
+      rowUnits.forEach(function(u){ if (!isHiddenEnemy(u)) drawUnitOnBoard(u,t); });   // 平面 4：動畫角色（霧中敵人先不畫）
     }
+  }
+  if (G.stage){
+    drawFogTiles(t);                                   // 霧層蒙住視野外的格子與景物
+    G.units.forEach(function(u){ if (isHiddenEnemy(u)) drawFogMarker(u,t); });
   }
   if (G.dialogue){                                     // 對話重點光：說話者亮、其他人壓暗
     var spk = dialogueSpeaker(G.dialogue.lines[G.dialogue.idx]);
@@ -2932,10 +3778,12 @@ function drawScene(t){
       ctx.restore();
     });
   }
+  drawAimGuide(t);                                     // 選目標拋物線指引（人物之上、特效之下）
   drawFallingLeaves(t);                                // 落葉隨風飄（特效之下）
   drawEffects(t);                                      // 平面 5：斬擊／投射物／粒子／傷害數字
   ctx.restore();                                       // 結束鏡頭變換
   drawForeground(t);                                   // 平面 6：前景剪影／光塵（螢幕座標）
+  drawWeather(t);                                      // 天氣：雨絲／雪花／霧帶／晴光（輕量不擋人）
   ctx.restore();
 }
 
@@ -3081,9 +3929,15 @@ function drawPost(t){
   gl.uniform1f(post.uni.uChroma, post.chroma);
   gl.uniform2f(post.uni.uRipple, post.ripple.x, post.ripple.y);
   gl.uniform1f(post.uni.uRippleAge, Math.max(0, t/1000 - post.ripple.start));
-  var fog = G.theme.sky[1];
-  var fn = parseInt(fog.slice(1),16);
-  gl.uniform3f(post.uni.uFogCol, ((fn>>16)&255)/255, ((fn>>8)&255)/255, (fn&255)/255);
+  var fogRgb = G.weather==="fog" ? [.62,.68,.71] : G.weather==="rain" ? [.36,.44,.52]
+    : G.weather==="snow" ? [.72,.78,.86] : G.weather==="leaves" ? [.55,.52,.38] : null;
+  if (fogRgb){
+    gl.uniform3f(post.uni.uFogCol, fogRgb[0], fogRgb[1], fogRgb[2]);
+  } else {
+    var fog = G.theme.sky[1];
+    var fn = parseInt(fog.slice(1),16);
+    gl.uniform3f(post.uni.uFogCol, ((fn>>16)&255)/255, ((fn>>8)&255)/255, (fn&255)/255);
+  }
   // 動態光源：太陽、行動單位、投射物／法術、選取點
   var pos = [0.77,0.82, 0.5,0.5, 0.5,0.5, post.ripple.x,post.ripple.y];
   var col = [1.0,0.78,0.48, 1.0,0.85,0.5, 0.75,0.55,1.0, 0.45,0.7,1.0];
@@ -3192,22 +4046,47 @@ function mainLoop(ts){
   drawMiniCanvases(ts);
   renderCommandMenu();
 }
+/* 小畫布（標題七人列／結算隊伍／編隊卡／頭像）實際渲染解析度跟著
+   顯示尺寸 × DPR 走，和棋盤 fitBoardResolution 同一原則：邏輯座標不變
+   （dataset.lw/lh 記原始 width/height），但 backing store 不再是固定
+   480x96 被 CSS／高 DPR 螢幕平滑放大——那正是標題人物糊掉的原因。
+   精靈仍從 150px 原圖高品質縮小繪入，跟棋盤上同一條 drawUnitSprite 路徑。 */
+function fitMiniCanvas(cv, g, t){
+  if (!cv.dataset.lw){ cv.dataset.lw = cv.width; cv.dataset.lh = cv.height; cv.dataset.fitT = -1e9; }
+  var lw = +cv.dataset.lw, lh = +cv.dataset.lh;
+  if (t - (+cv.dataset.fitT) > 400){   // 節流：尺寸檢查不用每幀讀 clientWidth 觸發版面計算
+    cv.dataset.fitT = t;
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    var tw = Math.max(1, Math.round((cv.clientWidth || lw) * dpr));
+    var th = Math.max(1, Math.round((cv.clientHeight || lh) * dpr));
+    if (cv.width !== tw || cv.height !== th){ cv.width = tw; cv.height = th; }
+    cv.dataset.sx = tw / lw; cv.dataset.sy = th / lh;
+  }
+  g.setTransform(+(cv.dataset.sx || 1), 0, 0, +(cv.dataset.sy || 1), 0, 0);
+  return { w:lw, h:lh };
+}
 function drawMiniCanvases(t){
   var list = document.querySelectorAll("canvas[data-anim-unit], canvas[data-anim-party]");
   for (var i=0;i<list.length;i++){
     var cv = list[i], g = cv.getContext("2d");
-    g.clearRect(0,0,cv.width,cv.height);
+    var dim = fitMiniCanvas(cv, g, t);
+    g.clearRect(0,0,dim.w,dim.h);
     if (cv.hasAttribute("data-anim-party")){
       var party = G.units.filter(function(u){ return u.team==="player"; });
       var n = party.length || 1;
       party.forEach(function(u, idx){
-        var x = cv.width*(idx+0.5)/n;
-        var pd=u.dir; u.dir=1; drawUnitSprite(g, u, x, cv.height-6, cv.height/126, t); u.dir=pd;
+        var x = dim.w*(idx+0.5)/n;
+        var pd=u.dir; u.dir=1; drawUnitSprite(g, u, x, dim.h-6, dim.h/126, t); u.dir=pd;
       });
     } else {
       var id = cv.getAttribute("data-anim-unit");
       var u = G.units.filter(function(x){ return x.id===id; })[0];
-      if (u){ var pd2=u.dir; u.dir=1; drawUnitSprite(g, u, cv.width/2, cv.height-4, cv.height/126 * (u.boss ? 0.9 : 1), t); u.dir=pd2; }   // 沃夫 1.25 倍高，小圖略縮免得金角被裁
+      if (u && isHiddenEnemy(u)){
+        g.font = "900 " + Math.round(dim.h*.52) + "px 'Noto Sans TC', sans-serif";
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillStyle = "rgba(200,214,222,.9)";
+        g.fillText("?", dim.w/2, dim.h/2);
+      } else if (u){ var pd2=u.dir; u.dir=1; drawUnitSprite(g, u, dim.w/2, dim.h-4, dim.h/126 * (u.boss ? 0.9 : 1), t); u.dir=pd2; }   // 沃夫 1.25 倍高，小圖略縮免得金角被裁
     }
   }
 }
@@ -3215,7 +4094,7 @@ function drawMiniCanvases(t){
 /* ================= 單位建立與成長 ================= */
 function freshPartyState(presetLevel){
   var st = {};
-  PARTY.forEach(function(p){
+  PARTY.slice(0, 7).forEach(function(p){   // 尼特第二章、雷洛第三章才加入，加入時另建狀態
     st[p.id] = { level:1, exp:0, bonus:{ hp:0, atk:0, def:0, mag:0, res:0, spd:0 } };
     for (var lv=2; lv<=presetLevel; lv++) applyGrowth(st[p.id], p.cls, lv);
     st[p.id].level = presetLevel;
@@ -3231,6 +4110,9 @@ function applyGrowth(rec, cls, newLevel){
   else if (cls==="archer"){ b.atk+=1; if (newLevel%2===0) b.spd+=1; else b.res+=1; }
   else if (cls==="mage"){ b.mag+=1; if (newLevel%2===0) b.res+=1; else b.spd+=1; }
   else if (cls==="cleric"){ b.mag+=1; if (newLevel%2===0) b.res+=1; else b.def+=1; }
+  else if (cls==="greatsword"){ b.atk+=1; b.hp+=1; if (newLevel%2===0) b.def+=1; else b.res+=1; }
+  else if (cls==="crossbow"){ b.atk+=1; if (newLevel%2===0) b.spd+=1; else b.res+=1; }
+  else if (cls==="thief"){ b.atk+=1; if (newLevel%2===0) b.spd+=1; else b.def+=1; }
   if (newLevel % 4 === 0) b.spd += 1;
 }
 function makeUnit(id, name, cls, team, x, y, opts){
@@ -3241,7 +4123,7 @@ function makeUnit(id, name, cls, team, x, y, opts){
     dir: team==="player" ? 0 : 2,
     level:1, exp:0, bonus:{ hp:0, atk:0, def:0, mag:0, res:0, spd:0 },
     tp:2, alive:true, alpha:1, flash:0, hurtT:0, moving:false, walkPhase:0, hopP:null, landT:null,
-    swing:null, aiming:false, celebrate:false, ox:0, oy:0,
+    swing:null, aiming:false, celebrate:false, ox:0, oy:0, fogRevealed:false,
     boss:!!opts.boss, seed:Math.random()
   };
   if (team==="player" && G.partyState[id]){
@@ -3268,7 +4150,8 @@ function syncPartyState(){
     if (u.team==="player") G.partyState[u.id] = { level:u.level, exp:u.exp, bonus:JSON.parse(JSON.stringify(u.bonus)) };
   });
 }
-function setupStage(idx){
+function setupStage(idx, opts){
+  if (!opts || !opts.keepWeather) setWeather(rollWeather(idx));   // 每場開局隨機天氣，重玩感受不同
   G.items = { potion:3, ether:2 };
   G.detailUnit = null;
   var dc = document.getElementById("detailCard");
@@ -3277,11 +4160,26 @@ function setupStage(idx){
   G.stage = STAGES[idx];
   G.theme = THEMES[G.stage.theme];
   G.battleToken = (G.battleToken || 0) + 1;
-  if (!G.formation) G.formation = PARTY.map(function(p){ return p.id; });
-  var slots = PARTY.map(function(p){ return G.stage.partyPos[p.id]; });
+  var roster = stageRoster(idx);
+  var sameRoster = G.formation && G.formation.length === roster.length &&
+    roster.every(function(id){ return G.formation.indexOf(id) >= 0; });
+  if (!sameRoster) G.formation = roster.slice();
+  // 新夥伴加入（如第二章尼特、第三章雷洛）：以隊伍平均等級（至少本章預設等級）建立狀態
+  roster.forEach(function(id){
+    if (G.partyState[id]) return;
+    var levels = Object.keys(G.partyState).map(function(k){ return G.partyState[k].level; });
+    var avg = levels.length ? Math.round(levels.reduce(function(a,b){ return a+b; }, 0) / levels.length) : 1;
+    var joinLv = Math.max([1,3,5][idx] || 1, avg);
+    var rec = { level:1, exp:0, bonus:{ hp:0, atk:0, def:0, mag:0, res:0, spd:0 } };
+    for (var lv=2; lv<=joinLv; lv++) applyGrowth(rec, partyEntry(id).cls, lv);
+    rec.level = joinLv;
+    G.partyState[id] = rec;
+  });
+  var slots = roster.map(function(id){ return G.stage.partyPos[id]; });
   G.units = [];
-  PARTY.forEach(function(p){
-    var slotIdx = G.formation.indexOf(p.id);
+  roster.forEach(function(id){
+    var p = partyEntry(id);
+    var slotIdx = G.formation.indexOf(id);
     var pos = slots[slotIdx];
     G.units.push(makeUnit(p.id, p.name, p.cls, "player", pos[0], pos[1]));
   });
@@ -3314,9 +4212,9 @@ function computeMoves(u){
       if (Math.abs(heightAt(nx,ny) - heightAt(cur.x,cur.y)) > 1) continue;
       var occ = unitAt(nx,ny);
       if (occ && occ.team !== u.team) continue;              // 敵人擋路
-      var stepCost = terrainAt(nx,ny)==="f" ? 2 : 1;
+      var stepCost = terrainDefAt(nx,ny).cost || 1;
       var nc = cur.cost + stepCost;
-      if (nc > u.move) continue;
+      if (nc > effectiveMove(u)) continue;
       var k = key(nx,ny);
       if (best[k] == null || nc < best[k]){
         best[k] = nc; prev[k] = key(cur.x,cur.y);
@@ -3341,7 +4239,7 @@ function computeMoves(u){
 function rangeFor(u, action){
   if (action==="skill"){
     if (u.cls==="lance") return [1,2];
-    if (u.cls==="archer") return [2,4];
+    if (u.cls==="archer" || u.cls==="crossbow") return [2,4];
     if (u.cls==="mage") return [1,2];
     return [1,1];
   }
@@ -3350,14 +4248,18 @@ function rangeFor(u, action){
 function isSelfAoE(u, action){
   return action==="skill" && (u.cls==="axe" || u.cls==="cleric");
 }
+function archerRangeBonus(u, pos, target){
+  if (u.cls !== "archer" && u.cls !== "crossbow") return 0;
+  return (heightAt(pos.x,pos.y) > heightAt(target.x,target.y) || terrainAt(pos.x,pos.y)==="t") ? 1 : 0;
+}
 function inRangeFrom(u, pos, target, min, max){
   var d = dist(pos.x, pos.y, target.x, target.y);
-  var maxAdj = max + ((u.cls==="archer" && heightAt(pos.x,pos.y) > heightAt(target.x,target.y)) ? 1 : 0);
+  var maxAdj = max + archerRangeBonus(u, pos, target);
   return d >= min && d <= maxAdj;
 }
 function targetsFrom(u, pos, action){
   if (action==="skill" && u.cls==="axe"){
-    return aliveUnits("enemy").filter(function(e){ return dist(pos.x,pos.y,e.x,e.y)===1; });
+    return aliveUnits("enemy").filter(function(e){ return dist(pos.x,pos.y,e.x,e.y)===1 && !isHiddenEnemy(e); });
   }
   if (action==="skill" && u.cls==="cleric"){
     return aliveUnits("player").filter(function(a){ return dist(pos.x,pos.y,a.x,a.y)<=2 && a.hp<a.maxhp; });
@@ -3370,7 +4272,12 @@ function targetsFrom(u, pos, action){
   }
   var range = rangeFor(u, action);
   var foes = aliveUnits(u.team==="player" ? "enemy" : "player");
-  return foes.filter(function(e){ return inRangeFrom(u,pos,e,range[0],range[1]); });
+  return foes.filter(function(e){
+    if (!inRangeFrom(u,pos,e,range[0],range[1])) return false;
+    if (u.team === "player" && isHiddenEnemy(e)) return false;   // 霧中敵人無法鎖定
+    if (u.team === "enemy" && dist(pos.x,pos.y,e.x,e.y) > fogSight()) return false;   // 敵人也看不穿霧
+    return true;
+  });
 }
 function rangeTiles(u, action){
   if (!u || !action) return null;
@@ -3380,7 +4287,7 @@ function rangeTiles(u, action){
   if (action==="heal") range = [0,2];
   for (var x=0;x<COLS;x++) for (var y=0;y<ROWS;y++){
     var d = dist(u.x,u.y,x,y);
-    var maxAdj = range[1] + ((u.cls==="archer" && heightAt(u.x,u.y) > heightAt(x,y)) ? 1 : 0);
+    var maxAdj = range[1] + archerRangeBonus(u, {x:u.x,y:u.y}, {x:x,y:y});
     if (d>=range[0] && d<=maxAdj) set[key(x,y)] = true;
   }
   return set;
@@ -3409,7 +4316,9 @@ function calcCombat(att, def, opts){
   var heightDiff = heightAt(fromPos.x,fromPos.y) - heightAt(targetPos.x,targetPos.y);
   var flank = flankOf(fromPos, { x:targetPos.x, y:targetPos.y, dir:def.dir });
   var magic = opts.magic != null ? opts.magic : !!classOf(att).magic;
-  var defStat = magic ? def.res : def.def + (terrainAt(targetPos.x,targetPos.y)==="f" ? 2 : 0);
+  var terrDef = terrainDefAt(targetPos.x,targetPos.y);
+  var terrAtt = terrainDefAt(fromPos.x,fromPos.y);
+  var defStat = magic ? def.res : def.def + (terrDef.def || 0);
   if (opts.pierce) defStat = Math.floor(defStat/2);
   var base = (magic ? att.mag : att.atk) - defStat;
   var mult = (opts.mult || 1)
@@ -3417,14 +4326,18 @@ function calcCombat(att, def, opts){
     * (1 + clamp(heightDiff,-2,3)*0.08)
     * (flank==="back" ? 1.2 : flank==="side" ? 1.1 : 1);
   var dmg = Math.max(1, Math.round(base * mult));
+  var atkDist = dist(fromPos.x,fromPos.y,targetPos.x,targetPos.y);
+  var wHit = weatherHitBonus(atkDist);
   var hit = att.hit + (att.spd-def.spd)*2 + adv*12 + heightDiff*4
     + (flank==="back" ? 15 : flank==="side" ? 8 : 0)
-    - (terrainAt(targetPos.x,targetPos.y)==="f" ? 15 : 0)
+    + (terrAtt.hit || 0) - (terrDef.evade || 0) + wHit
     + (opts.hitBonus || 0);
   var crit = 8 + classOf(att).crit + (adv===1?5:0)
-    + (flank==="back" ? 10 : flank==="side" ? 5 : 0) + (opts.critBonus || 0);
+    + (flank==="back" ? 10 : flank==="side" ? 5 : 0) + weatherCritBonus(atkDist)
+    + (opts.critBonus || 0);
   return { dmg:dmg, hit:clamp(Math.round(hit),40,100), crit:clamp(Math.round(crit),0,65),
-           adv:adv, heightDiff:heightDiff, flank:flank, magic:magic };
+           adv:adv, heightDiff:heightDiff, flank:flank, magic:magic,
+           terrDef:terrDef, terrAtt:terrAtt, weatherHit:wHit, atkDist:atkDist };
 }
 function skillOpts(u){
   if (u.cls==="sword") return { mult:0.7, hits:2 };
@@ -3432,6 +4345,9 @@ function skillOpts(u){
   if (u.cls==="axe") return { mult:0.85 };
   if (u.cls==="archer") return { mult:1.25, hitBonus:15, critBonus:20 };
   if (u.cls==="mage") return { mult:1.15 };
+  if (u.cls==="greatsword") return { mult:1.4, critBonus:20 };
+  if (u.cls==="crossbow") return { mult:1.3, pierce:true, hitBonus:5 };
+  if (u.cls==="thief") return { mult:0.75, hits:2, critBonus:25 };
   return {};
 }
 function healAmount(u, mult){ return Math.round((8 + u.mag*0.72) * (mult||1)); }
@@ -3543,6 +4459,8 @@ function impactFx(def, crit, magic){
   sfx(crit ? "crit" : magic ? "magicHit" : "hit");
 }
 async function applyDamage(att, def, calc, tok){
+  if (def.team === "enemy") def.fogRevealed = true;   // 被打中（或被閃開）就現形一回合
+  if (att.team === "enemy") att.fogRevealed = true;
   var c = tileCenter(def.x,def.y);
   if (Math.random()*100 >= calc.hit){
     addFloater(c.x, c.y-88, "MISS", "#cfd6f2", false);
@@ -3580,6 +4498,8 @@ async function applyDamage(att, def, calc, tok){
   return true;
 }
 async function applyHeal(healer, target, amount){
+  if (healer.team === "enemy") healer.fogRevealed = true;
+  if (target.team === "enemy") target.fogRevealed = true;
   var actual = Math.min(amount, target.maxhp - target.hp);
   target.hp += actual;
   healFx(target);
@@ -3598,6 +4518,7 @@ async function applyHeal(healer, target, amount){
 
 /* ================= 執行行動 ================= */
 async function executeAction(att, action, target, tok){
+  if (att.team === "enemy") att.fogRevealed = true;   // 出手就現形
   var cls = classOf(att);
   if (action==="skill") att.tp = Math.max(0, att.tp - cls.skill.cost);
   renderUnitCard();
@@ -3638,11 +4559,11 @@ async function executeAction(att, action, target, tok){
   // 單體攻擊 / 技能
   var opts = action==="skill" ? skillOpts(att) : {};
   var hits = opts.hits || 1;
-  var ranged = att.cls==="archer" || att.cls==="mage";
+  var ranged = att.cls==="archer" || att.cls==="crossbow" || att.cls==="mage";
   for (var h=0; h<hits; h++){
     if (!target.alive) break;
     if (ranged){
-      await animateProjectile(att, target, att.cls==="archer" ? "arrow" : (action==="skill" ? "fire" : "magic"));
+      await animateProjectile(att, target, (att.cls==="archer" || att.cls==="crossbow") ? "arrow" : (action==="skill" ? "fire" : "magic"));
     } else {
       sfx("swing");
       var swingP = animateSwing(att, target);
@@ -3669,11 +4590,12 @@ async function executeAction(att, action, target, tok){
   if (action==="attack" && target.alive && att.alive && !cls.healer){
     var counter = counterInfo(att, target, action);
     if (counter){
+      if (target.team === "enemy") target.fogRevealed = true;
       await sleep(280);
       addLog("<b>"+esc(target.name)+"</b> 反擊！", "");
-      var tRanged = target.cls==="archer" || target.cls==="mage";
+      var tRanged = target.cls==="archer" || target.cls==="crossbow" || target.cls==="mage";
       if (tRanged){
-        await animateProjectile(target, att, target.cls==="archer" ? "arrow" : "magic");
+        await animateProjectile(target, att, (target.cls==="archer" || target.cls==="crossbow") ? "arrow" : "magic");
       } else {
         sfx("swing");
         var cp = animateSwing(target, att);
@@ -3702,8 +4624,9 @@ async function aiTurn(u, tok){
       if (dist(dest.x,dest.y,f.x,f.y) <= f.move + 2) danger += 2.6;
     });
     var heightBonus = heightAt(dest.x,dest.y)*1.6;
-    var forestBonus = terrainAt(dest.x,dest.y)==="f" ? 3 : 0;
-    var baseScore = heightBonus + forestBonus - danger - dest.cost*.25;
+    var td = terrainDefAt(dest.x,dest.y);
+    var terrBonus = (td.def||0)*1.4 + (td.evade||0)*.09 + (td.hit||0)*.12;
+    var baseScore = heightBonus + terrBonus - danger - dest.cost*.25;
     function consider(action, target, score){
       var total = baseScore + score;
       if (!best || total > best.score) best = { dest:dest, action:action, target:target, score:total };
@@ -3775,9 +4698,10 @@ async function aiTurn(u, tok){
       var d = anchor ? dist(dest.x,dest.y,anchor.x,anchor.y) : 0;
       var score;
       if (classOf(u).healer) score = -Math.abs(d-2)*6;
-      else if (u.cls==="archer") score = -Math.abs(d-3)*7;
+      else if (u.cls==="archer" || u.cls==="crossbow") score = -Math.abs(d-3)*7;
       else score = -d*7;
-      score += heightAt(dest.x,dest.y)*2 + (terrainAt(dest.x,dest.y)==="f"?3:0) - dest.cost*.2;
+      var td2 = terrainDefAt(dest.x,dest.y);
+      score += heightAt(dest.x,dest.y)*2 + (td2.def||0)*1.4 + (td2.evade||0)*.09 - dest.cost*.2;
       if (score > bestScore){ bestScore = score; bestDest = dest; }
     });
     best = { dest:bestDest, action:null, target:null, score:bestScore };
@@ -3814,8 +4738,11 @@ function startBattle(){
   $("btnRestart").disabled = false;
   $("log").innerHTML = "";
   addLog("<b>" + esc(G.stage.name) + "</b> — " + esc(G.stage.intro), "gold");
-  addLog("勝利條件：" + esc(G.stage.objective) + "。", "");
-  showToast(G.stage.name, 2200);
+  addLog("地形：<b>" + esc(G.stage.land || G.stage.short) + "</b>。勝利條件：" + esc(G.stage.objective) + "。", "");
+  addLog("天氣：<b>" + esc(weatherLabel()) + "</b> — " + esc(WEATHERS[G.weather].desc) + "。", "gold");
+  if (G.weather === "fog")
+    addLog("濃霧籠罩戰場，敵人只剩霧影與<b>？</b>提示。靠近到 <b>2 格內</b>才會現形，霧的濃淡每回合都可能變化。", "bad");
+  showToast(G.stage.name + "・" + weatherLabel(), 2400);
   updateTopBar(); renderTurnOrder(); renderUnitCard(); renderActionPanel();
   setBgm(battleBgmName());
   var tok = G.battleToken;
@@ -3869,12 +4796,42 @@ function hideDialogue(){
 }
 $("dlgNext").addEventListener("click", advanceDialogue);
 $("dlgSkip").addEventListener("click", function(){ ensureAudio(); sfx("select"); endDialogue(); });
+/* 每回合開始：霧的濃淡變化；每三回合天氣可能轉變（寫入戰況紀錄）。 */
+function evolveWeather(){
+  G.units.forEach(function(u){ u.fogRevealed = false; });
+  if (G.round <= 1) return;
+  if ((G.round - 1) % 3 === 0 && Math.random() < .45){
+    var next = rollWeather(G.stageIdx, G.weather);
+    if (next !== G.weather){
+      setWeather(next);
+      addLog("天氣轉變：<b>" + esc(weatherLabel()) + "</b> — " + esc(WEATHERS[G.weather].desc) + "。", "gold");
+      if (G.weather === "fog")
+        addLog("霧氣湧入戰場，敵人消失在霧裡，只剩霧影與<b>？</b>。靠近到 <b>2 格內</b>才會現形。", "bad");
+      return;
+    }
+  }
+  if (G.weather !== "fog") return;
+  var r = Math.random(), before = G.fogDensity;
+  if (before === "thick" && r < .45) G.fogDensity = "thin";
+  else if (before === "thin" && r < .35) G.fogDensity = "clear";
+  else if (before === "thin" && r > .75) G.fogDensity = "thick";
+  else if (before === "clear" && r < .4) G.fogDensity = "thin";
+  if (G.fogDensity !== before){
+    if (G.fogDensity === "clear")
+      addLog("霧散了！敵人全部現形，趁現在進攻。", "good");
+    else if (G.fogDensity === "thin")
+      addLog("霧變薄了（<b>薄霧・視野 3 格</b>），遠處的霧影開始清晰。", "");
+    else
+      addLog("濃霧再起（<b>濃霧・視野 2 格</b>），敵人又藏回霧裡。", "bad");
+  }
+}
 async function nextTurn(tok){
   if (G.phase !== "battle" || tok !== G.battleToken) return;
   if (checkEnd()) return;
   if (!G.queue.length){
     G.round++;
     G.stats.rounds = G.round;
+    evolveWeather();
     G.queue = aliveUnits().sort(function(a,b){
       if (b.spd !== a.spd) return b.spd - a.spd;
       return (a.team==="player"?0:1) - (b.team==="player"?0:1);
@@ -3903,7 +4860,7 @@ async function nextTurn(tok){
   } else {
     G.mode = "enemy";
     G.moves = null;
-    showToast(u.name + " 行動中", 1100);
+    showToast(displayName(u) + " 行動中", 1100);
     renderActionPanel();
     await sleep(560);
     if (tok !== G.battleToken || G.phase !== "battle") return;
@@ -3951,7 +4908,7 @@ function finishBattle(won){
       '<div class="result-stats">' +
         '<div class="rs"><div class="k">回合數</div><div class="v">' + G.stats.rounds + '</div></div>' +
         '<div class="rs"><div class="k">擊倒敵人</div><div class="v">' + G.stats.kills + '</div></div>' +
-        '<div class="rs"><div class="k">存活隊員</div><div class="v">' + aliveUnits("player").length + ' / ' + PARTY.length + '</div></div>' +
+        '<div class="rs"><div class="k">存活隊員</div><div class="v">' + aliveUnits("player").length + ' / ' + G.units.filter(function(u){ return u.team==="player"; }).length + '</div></div>' +
       '</div>' +
       '<div class="row-btns">' +
         (isFinal
@@ -4093,7 +5050,8 @@ function updateTopBar(){
   $("stageName").textContent = G.stage.name;
   var roundText = G.phase==="battle" || G.phase==="over" ? "第 <b>" + Math.max(1,G.round) + "</b> 回合・" : "";
   $("stageSub").innerHTML = roundText + "目標：" + esc(G.stage.objective) +
-    "・我方 <b>" + aliveUnits("player").length + "</b>／敵方 <b>" + aliveUnits("enemy").length + "</b>";
+    "・我方 <b>" + aliveUnits("player").length + "</b>／敵方 <b>" + aliveUnits("enemy").length + "</b>" +
+    "・天氣 <b>" + esc(weatherLabel()) + "</b>";
 }
 function renderTurnOrder(){
   var order;
@@ -4106,11 +5064,11 @@ function renderTurnOrder(){
     });
   }
   $("turnOrder").innerHTML = order.map(function(u){
-    var cls = classOf(u);
+    var cls = classOf(u), hidden = isHiddenEnemy(u);
     return '<button type="button" class="chip' + (G.active===u?" active":"") + (u.team==="enemy"?" enemy":"") +
-      '" data-inspect="' + u.id + '" title="查看 ' + esc(u.name) + '">' +
-      '<span class="badge" style="background:' + cls.color + '">' + cls.glyph + '</span>' +
-      esc(u.name) + '</button>';
+      '" data-inspect="' + u.id + '" title="查看 ' + esc(displayName(u)) + '">' +
+      '<span class="badge" style="background:' + (hidden ? "#8fa3ad" : cls.color) + '">' + (hidden ? "?" : cls.glyph) + '</span>' +
+      esc(displayName(u)) + '</button>';
   }).join("") || '<span class="chip">尚未開戰</span>';
   renderBattleHud();
 }
@@ -4122,31 +5080,36 @@ function renderBattleHud(){
     hud.classList.add("hidden"); card.classList.add("hidden");
     return;
   }
-  var cur = G.active, cls = classOf(cur);
+  var cur = G.active, cls = classOf(cur), curHidden = isHiddenEnemy(cur);
   var ratio = clamp(cur.hp/cur.maxhp, 0, 1);
   var order = [cur].concat(G.queue.filter(function(u){ return u.alive; }));
   hud.innerHTML =
     '<div class="hud-current">' +
-      '<canvas width="96" height="96" data-anim-unit="' + cur.id + '" aria-label="' + esc(cur.name) + '"></canvas>' +
-      '<div><div class="hc-name">' + esc(cur.name) + '</div>' +
-      '<div class="hc-sub">' + cls.name + '・Lv' + cur.level + (cur.team==="enemy" ? '・敵方行動中' : '') + '</div>' +
-      '<div class="hc-bar' + (ratio<=.32 ? " low" : "") + '"><i style="width:' + (ratio*100) + '%"></i></div>' +
-      '<div class="hc-hp">HP <b>' + cur.hp + '</b> / ' + cur.maxhp + '</div></div>' +
+      (curHidden ? '<div class="fog-hud" aria-label="霧中敵人">?</div>'
+        : '<canvas width="96" height="96" data-anim-unit="' + cur.id + '" aria-label="' + esc(cur.name) + '"></canvas>') +
+      '<div><div class="hc-name">' + esc(displayName(cur)) + '</div>' +
+      '<div class="hc-sub">' + (curHidden ? '藏在霧中・敵方行動中'
+        : cls.name + '・Lv' + cur.level + (cur.team==="enemy" ? '・敵方行動中' : '')) + '</div>' +
+      '<div class="hc-bar' + (!curHidden && ratio<=.32 ? " low" : "") + '"><i style="width:' + (curHidden ? 100 : ratio*100) + '%' +
+        (curHidden ? ';background:#8fa3ad' : '') + '"></i></div>' +
+      '<div class="hc-hp">' + (curHidden ? 'HP <b>？？？</b>' : 'HP <b>' + cur.hp + '</b> / ' + cur.maxhp) + '</div></div>' +
     '</div>' +
     '<div class="hud-order">' + order.map(function(u){
-      var dots = "";
-      for (var i=0;i<5;i++) dots += '<span class="' + (i<u.tp ? "" : "off") + '">◆</span>';
+      var hidden = isHiddenEnemy(u), dots = "";
+      for (var i=0;i<5;i++) dots += '<span class="' + (!hidden && i<u.tp ? "" : "off") + '">◆</span>';
       return '<button type="button" class="hud-face' + (u.team==="enemy" ? " enemy" : "") +
         (G.active===u ? " active" : "") + '" data-inspect="' + u.id + '" title="' +
-        esc(u.name) + '（' + classOf(u).name + '・HP ' + u.hp + '/' + u.maxhp + '）">' +
-        '<canvas width="72" height="72" data-anim-unit="' + u.id + '" aria-label="' + esc(u.name) + '"></canvas>' +
+        (hidden ? '霧中敵人（靠近 ' + fogSight() + ' 格內現形）'
+          : esc(u.name) + '（' + classOf(u).name + '・HP ' + u.hp + '/' + u.maxhp + '）') + '">' +
+        (hidden ? '<span class="fog-face">?</span>'
+          : '<canvas width="72" height="72" data-anim-unit="' + u.id + '" aria-label="' + esc(u.name) + '"></canvas>') +
         '<span class="tp-dots">' + dots + '</span></button>';
     }).join("") + '</div>';
   hud.classList.remove("hidden");
   // 敵方資訊卡：點選／鎖定的敵人
   var foe = (G.pendingTarget && G.pendingTarget.team==="enemy") ? G.pendingTarget
           : (G.inspect && G.inspect.team==="enemy" && G.inspect.alive) ? G.inspect : null;
-  if (!foe){ card.classList.add("hidden"); return; }
+  if (!foe || isHiddenEnemy(foe)){ card.classList.add("hidden"); return; }
   var fcls = classOf(foe);
   var hit = null, crit = null, weak = false;
   if (cur.team === "player" && cur !== foe){
@@ -4233,6 +5196,19 @@ function cmdItems(){
   return null;
 }
 /* 手機指令面板內的精簡預測（桌機隱藏，數字看側欄預測面板） */
+function terrainWeatherNotes(att, t, c){
+  var notes = [];
+  var td = c.terrDef || terrainDefAt(t.x,t.y);
+  var parts = [];
+  if (td.def) parts.push("防禦 " + (td.def>0?"+":"") + td.def);
+  if (td.evade) parts.push("迴避 " + (td.evade>0?"+":"") + td.evade);
+  if (parts.length) notes.push("目標在<b>" + td.name + "</b>：" + parts.join("、"));
+  var ta = c.terrAtt || terrainDefAt(att.x,att.y);
+  if (ta.hit) notes.push("站在<b>" + ta.name + "</b>：命中 +" + ta.hit);
+  if (c.weatherHit) notes.push("<b>" + WEATHERS[G.weather].name + "</b>：命中 " + (c.weatherHit>0?"+":"") + c.weatherHit);
+  if (weatherCritBonus(c.atkDist||0)) notes.push("<b>落葉風</b>：暴擊 +5");
+  return notes;
+}
 function forecastStripHtml(){
   var u = G.active, cls = classOf(u), t = G.pendingTarget;
   if (!u) return "";
@@ -4272,7 +5248,7 @@ function forecastStripHtml(){
   if (c.heightDiff<0) notes.push("<b>低處劣勢</b>");
   if (c.flank==="back") notes.push("<b>背擊</b> ×1.2");
   if (c.flank==="side") notes.push("<b>側擊</b> ×1.1");
-  if (terrainAt(t.x,t.y)==="f") notes.push("目標在<b>森林</b>：防+2、迴避+15");
+  notes = notes.concat(terrainWeatherNotes(u, t, c));
   if (G.pendingAction==="skill") notes.push("技能不被反擊・TP " + cls.skill.cost);
   var dmgText = opts.hits ? c.dmg + " × " + opts.hits + " 次" : String(c.dmg);
   var killMark = c.dmg*(opts.hits||1) >= t.hp ? ' <b style="color:var(--red)">可擊倒！</b>' : "";
@@ -4418,6 +5394,20 @@ function toggleDetail(unit){
   var u = unit || G.pendingTarget || G.inspect || G.active;
   if (!u) return;
   G.detailUnit = u;
+  if (isHiddenEnemy(u)){
+    var td0 = terrainDefAt(u.x,u.y);
+    $("detailCard").innerHTML =
+      '<div class="dt-head"><div class="fog-portrait">?</div>' +
+      '<div><div class="dt-name">霧中敵人<span class="team-tag enemy">敵方</span></div>' +
+      '<div class="dt-sub">職業・等級・HP 全部不明</div>' +
+      '<div class="dt-sub">所在格：' + td0.name + '・高度 ' + heightAt(u.x,u.y) + '</div></div></div>' +
+      '<div class="dt-sec"><h4>濃霧</h4>敵人藏在霧裡，只看得到霧影與問號。讓任一隊員靠近到 <b>' +
+      fogSight() + ' 格內</b>，或等霧變薄、霧散，他就會現形；他出手攻擊或被打中時也會短暫現形一回合。</div>' +
+      '<button type="button" class="dt-close primary" data-detail-close>關閉（Y / Esc）</button>';
+    $("detailCard").classList.remove("hidden");
+    sfx("select");
+    return;
+  }
   var cls = classOf(u), ct = counterText(u.cls);
   var ratio = clamp(u.hp/u.maxhp, 0, 1);
   $("detailCard").innerHTML =
@@ -4430,8 +5420,9 @@ function toggleDetail(unit){
     '<div class="bar hp' + (ratio<=.32 ? " low" : "") + '"><i style="width:' + (ratio*100) + '%"></i></div>' +
     '<div class="stats">' +
       statHtml("攻擊",u.atk) + statHtml("防禦",u.def) + statHtml("魔攻",u.mag) + statHtml("魔防",u.res) +
-      statHtml("速度",u.spd) + statHtml("移動",u.move) + statHtml("射程",rangeText(u)) + statHtml("命中",u.hit) +
+      statHtml("速度",u.spd) + statHtml("移動",effectiveMove(u)) + statHtml("射程",rangeText(u)) + statHtml("命中",u.hit) +
     '</div>' +
+    (G.weather==="snow" ? '<div class="dt-sec">雪天積雪：移動 −1（原本 ' + u.move + '）。</div>' : '') +
     '<div class="dt-sec"><h4>職業克制</h4>' +
       (ct.beats.length ? '克制 <b style="color:var(--green)">' + ct.beats.join("、") + '</b>（傷害 ×1.3・命中 +12）<br>' : '') +
       (ct.beatenBy.length ? '被 <b style="color:var(--red)">' + ct.beatenBy.join("、") + '</b> 克制（受傷 ×1.3）'
@@ -4454,6 +5445,18 @@ function renderUnitCard(){
   var u = G.inspect || G.active;
   if (!u){
     $("unitCard").innerHTML = '<p class="prompt" style="margin:0;color:var(--muted)">開戰後點選任意單位查看能力。</p>';
+    renderBattleHud();
+    return;
+  }
+  if (isHiddenEnemy(u)){
+    var td1 = terrainDefAt(u.x,u.y);
+    $("unitCard").innerHTML =
+      '<div class="unit-head"><div class="fog-portrait">?</div>' +
+      '<div><div class="unit-name">霧中敵人<span class="team-tag enemy">敵方</span></div>' +
+      '<div class="unit-class">職業・HP 不明・藏在' + (G.fogDensity==="thick"?"濃霧":"薄霧") + '中</div></div></div>' +
+      '<p class="prompt" style="margin-top:10px">只看得到霧影與問號，無法被遠程鎖定。讓隊員靠近到 <b>' +
+      fogSight() + ' 格內</b>（目前最近隊員距離 ' + minDistToPlayer(u) + ' 格），或等霧變薄、霧散，他就會現形。</p>' +
+      '<div class="skill-box">所在格：<b>' + td1.name + '</b>・高度 ' + heightAt(u.x,u.y) + '・' + td1.desc + '</div>';
     renderBattleHud();
     return;
   }
@@ -4482,7 +5485,7 @@ function renderUnitCard(){
     '<div class="tp-row"><span>TP</span>' + tpPips + '<span>' + u.tp + ' / 5</span></div>' +
     '<div class="stats">' +
       statHtml("攻擊",u.atk) + statHtml("防禦",u.def) + statHtml("魔攻",u.mag) + statHtml("魔防",u.res) +
-      statHtml("速度",u.spd) + statHtml("移動",u.move) + statHtml("射程",rangeText(u)) + statHtml("命中",u.hit) +
+      statHtml("速度",u.spd) + statHtml("移動",effectiveMove(u)) + statHtml("射程",rangeText(u)) + statHtml("命中",u.hit) +
     '</div>' +
     '<div class="skill-box"><span class="cost">TP ' + cls.skill.cost + '</span><b>技能・' + cls.skill.name + '</b><br>' + cls.skill.desc + '</div>';
   renderBattleHud();
@@ -4498,7 +5501,8 @@ function renderActionPanel(){
     return;
   }
   if (G.phase==="formation"){
-    el.innerHTML = '<p class="prompt" style="margin:0">編隊中：點選兩名隊員交換部署位置，確認後出擊。</p>';
+    el.innerHTML = '<p class="prompt" style="margin:0">編隊中：點選兩名隊員交換部署位置，確認後出擊。本場天氣 <b>' +
+      esc(weatherLabel()) + '</b>，地形 ' + esc(G.stage.land || "") + '。</p>';
     return;
   }
   if (G.phase==="over"){
@@ -4511,7 +5515,7 @@ function renderActionPanel(){
   }
   if (!u || G.mode==="enemy" || G.mode==="anim"){
     el.innerHTML = '<p class="prompt" style="margin:0;color:var(--muted)">' +
-      (u && u.team==="enemy" ? esc(u.name) + ' 行動中……' : '行動中……') + '</p>';
+      (u && u.team==="enemy" ? esc(displayName(u)) + ' 行動中……' : '行動中……') + '</p>';
     return;
   }
   var cls = classOf(u);
@@ -4627,11 +5631,11 @@ function forecastHtml(){
   var notes = [];
   if (c.adv===1) notes.push("<b>職業克制</b>：傷害 ×1.3、命中 +12");
   if (c.adv===-1) notes.push("<b>被克制</b>：傷害 ×0.75、命中 −12");
-  if (c.heightDiff>0) notes.push("<b>高地優勢</b>（高 " + c.heightDiff + " 階）：傷害與命中提升" + (u.cls==="archer"?"，射程 +1":""));
+  if (c.heightDiff>0) notes.push("<b>高地優勢</b>（高 " + c.heightDiff + " 階）：傷害與命中提升" + ((u.cls==="archer" || u.cls==="crossbow")?"，射程 +1":""));
   if (c.heightDiff<0) notes.push("<b>低處劣勢</b>（低 " + (-c.heightDiff) + " 階）：傷害與命中下降");
   if (c.flank==="back") notes.push("<b>背擊</b>：傷害 ×1.2、命中 +15");
   if (c.flank==="side") notes.push("<b>側擊</b>：傷害 ×1.1、命中 +8");
-  if (terrainAt(t.x,t.y)==="f") notes.push("目標在<b>森林</b>中：防禦 +2、迴避 +15");
+  notes = notes.concat(terrainWeatherNotes(u, t, c));
   if (c.magic) notes.push("法術以<b>魔攻對魔防</b>計算");
   if (opts.pierce) notes.push("<b>貫穿</b>：無視一半防禦");
   if (G.pendingAction==="skill" && u.cls==="mage") notes.push("爆炸波及目標相鄰敵人（70% 傷害）");
@@ -4656,7 +5660,7 @@ function showTitle(){
   hideDialogue();
   G.phase = "title";
   G.partyState = freshPartyState(1);
-  G.formation = PARTY.map(function(p){ return p.id; });
+  G.formation = stageRoster(G.stageIdx || 0);
   setupStage(0);
   G.phase = "title";
   $("btnRestart").disabled = true;
@@ -4664,19 +5668,19 @@ function showTitle(){
     '<div class="kicker">HD-2D TACTICS</div>' +
     '<h1>賽喵喵之蒼輝戰記</h1>' +
     '<div class="sub">經典回合制戰棋</div>' +
-    '<canvas class="result-party" width="480" height="96" data-anim-party aria-label="六名夥伴待機動畫"></canvas>' +
-    '<p class="story">帝國軍壓境，王國的旗幟在夕陽下搖搖欲墜。率領六名夥伴——劍士、槍兵、斧戰士、弓箭手、法師與僧侶——以格子移動、職業克制與地形戰術，奪回蒼輝之地。</p>' +
+    '<canvas class="result-party" width="480" height="96" data-anim-party aria-label="夥伴待機動畫"></canvas>' +
+    '<p class="story">帝國軍壓境，王國的旗幟在夕陽下搖搖欲墜。率領夥伴們——劍士、槍兵、斧戰士、弓箭手、法師與僧侶，第一章救出傑米後弩手賽門加入，第二章僱傭兵盜賊尼特加入，第三章還有獸族重劍士雷洛加入——以格子移動、職業克制與地形戰術，奪回蒼輝之地。每一章的地形都不同，每場戰鬥的天氣也不同：河畔的淺灘、遺跡的石柱、王城的城垛，還有藏著敵人的濃霧。</p>' +
     '<div class="triangle" aria-label="職業克制：劍剋斧、斧剋槍、槍剋劍">' +
       '<div class="node n-sword">劍<small>劍士</small></div>' +
       '<div class="node n-axe">斧<small>斧戰士</small></div>' +
       '<div class="node n-lance">槍<small>槍兵</small></div>' +
       '<span class="edge e1">剋 →</span><span class="edge e2">← 剋</span><span class="edge e3">斧 剋 槍 →</span>' +
     '</div>' +
-    '<p class="chart-note"><b>劍剋斧・斧剋槍・槍剋劍</b>，弓剋法系；高地、森林與背擊都會改變戰局。</p>' +
+    '<p class="chart-note"><b>劍剋斧・斧剋槍・槍剋劍</b>，弓剋法系、重弩破甲、盜賊突襲射手；高地、背擊、每章不同的地形與隨機天氣都會改變戰局。</p>' +
     '<div class="chapter-row">' +
-      '<button type="button" class="chapter-btn primary" data-chapter="0">第一章・河畔遭遇戰<small>從頭開始的戰役</small></button>' +
-      '<button type="button" class="chapter-btn" data-chapter="1">第二章・森林遺跡<small>隊伍 Lv3 出發</small></button>' +
-      '<button type="button" class="chapter-btn" data-chapter="2">第三章・王城高地<small>隊伍 Lv5・決戰沃爾夫</small></button>' +
+      '<button type="button" class="chapter-btn primary" data-chapter="0">第一章・河畔遭遇戰<small>橋頭與淺灘・救出傑米，賽門加入</small></button>' +
+      '<button type="button" class="chapter-btn" data-chapter="1">第二章・森林遺跡<small>石柱與碎石・尼特加入・隊伍 Lv3</small></button>' +
+      '<button type="button" class="chapter-btn" data-chapter="2">第三章・王城高地<small>石階與城垛・雷洛加入</small></button>' +
     '</div>' +
     '<div class="row-btns"><button type="button" class="big-btn ghost" data-overlay="help">玩法說明</button></div>' +
     '<div class="tech-line">PIXELCORE 分層深度 × WEBGL2 動態光照</div>' +
@@ -4688,7 +5692,7 @@ function showTitle(){
 function startChapter(idx){
   var preset = [1,3,5][idx];
   G.partyState = freshPartyState(preset);
-  G.formation = PARTY.map(function(p){ return p.id; });
+  G.formation = stageRoster(idx);
   setupStage(idx);
   showFormation();
 }
@@ -4697,7 +5701,6 @@ function showFormation(){
   G.phase = "formation";
   G.formationSel = null;
   G.units.forEach(function(u){ u.celebrate = false; });
-  var slots = PARTY.map(function(p){ return G.stage.partyPos[p.id]; });
   var cards = G.formation.map(function(partyId, slotIdx){
     var u = G.units.filter(function(x){ return x.id===partyId; })[0];
     var cls = classOf(u);
@@ -4713,6 +5716,9 @@ function showFormation(){
     '<div class="kicker">編 隊</div>' +
     '<h2>' + esc(G.stage.name) + '</h2>' +
     '<p class="story">' + esc(G.stage.intro) + '<br>勝利條件：<b style="color:var(--gold2)">' + esc(G.stage.objective) + '</b>。點選兩名隊員可交換部署位置。</p>' +
+    '<p class="story">地形：<b style="color:var(--gold2)">' + esc(G.stage.land || G.stage.short) + '</b><br>' +
+    '本場天氣：<b style="color:var(--gold2)">' + esc(weatherLabel()) + '</b> — ' + esc(WEATHERS[G.weather].desc) +
+    (G.weather==="fog" ? '。出擊後濃霧會藏起敵人，只剩霧影與問號，靠近 2 格內才現形。' : '。') + '</p>' +
     '<div class="formation-grid">' + cards + '</div>' +
     '<div class="row-btns">' +
       '<button type="button" class="primary big-btn" data-overlay="deploy">出擊！</button>' +
@@ -4721,8 +5727,11 @@ function showFormation(){
   $("overlay").classList.remove("hidden");
   $("btnRestart").disabled = true;
   updateTopBar(); renderTurnOrder(); renderUnitCard(); renderActionPanel();
-  setBgm("title");
-  warmBgm(battleBgmName()); /* 編隊時先預載本章戰鬥曲，出擊時立刻接上 */
+  /* 一進章節（編隊畫面）就切本章的曲子，不等出擊：標題 title、
+     第一章 battle、第二章 battle2、第三章 battle3，各不相同。
+     出擊時 startBattle 再 setBgm 同一首，applyBgm 見同曲播放中直接
+     續播、不重頭，編隊到戰鬥音樂不斷。 */
+  setBgm(battleBgmName());
 }
 function formationClick(slotIdx){
   ensureAudio(); sfx("select");
@@ -4735,7 +5744,7 @@ function formationClick(slotIdx){
     G.formation[G.formationSel] = G.formation[slotIdx];
     G.formation[slotIdx] = tmp;
     var idx = G.stageIdx;
-    setupStage(idx);
+    setupStage(idx, { keepWeather:true });   // 交換部署不重抽天氣
     showFormation();
     return;
   }
@@ -4797,7 +5806,8 @@ function updateTileInfo(tile, unit){
   var el = $("tileInfo");
   if (!tile && !unit){ el.textContent = "將游標移到格子上查看地形"; return; }
   var parts = [];
-  if (unit) parts.push("<b>" + esc(unit.name) + "</b>（" + classOf(unit).name + "・HP " + unit.hp + "/" + unit.maxhp + "）");
+  if (unit && isHiddenEnemy(unit)) parts.push("<b>霧中敵人</b>（？・靠近 " + fogSight() + " 格內現形）");
+  else if (unit) parts.push("<b>" + esc(unit.name) + "</b>（" + classOf(unit).name + "・HP " + unit.hp + "/" + unit.maxhp + "）");
   if (tile){
     var terr = TERRAIN[terrainAt(tile.x,tile.y)];
     parts.push("<b>" + terr.name + "</b>・高度 " + heightAt(tile.x,tile.y) + "・" + terr.desc);
@@ -4872,6 +5882,16 @@ canvas.addEventListener("pointermove", function(evt){
   G.hover = pickTile(pt);
   G.hoverUnit = pickUnit(pt);
   updateTileInfo(G.hover, G.hoverUnit);
+  // 選目標時滑鼠指向誰，選單高亮／資訊卡／拋物線就同步鎖定誰
+  if ((G.mode==="attack"||G.mode==="skill"||G.mode==="heal") && G.targets){
+    var aimT = (G.hoverUnit && G.targets.indexOf(G.hoverUnit) >= 0) ? G.hoverUnit
+      : G.hover ? G.targets.filter(function(u){ return u.x===G.hover.x && u.y===G.hover.y; })[0]
+      : null;
+    if (aimT){
+      G.menuIdx = G.targets.indexOf(aimT);
+      if (G.inspect !== aimT){ G.inspect = aimT; renderUnitCard(); }
+    }
+  }
   var actionable = false;
   if (G.phase==="battle" && G.active && G.active.team==="player"){
     if ((G.mode==="move"||G.mode==="command") && G.hover && G.moves && G.moves[key(G.hover.x,G.hover.y)]) actionable = true;
@@ -5040,6 +6060,15 @@ $("detailCard").addEventListener("click", function(evt){
 });
 
 /* ================= 按鈕事件 ================= */
+$("actionPanel").addEventListener("pointerover", function(evt){
+  // 側欄目標列表 hover 時，拋物線與選單高亮同步預覽該目標
+  var btn = evt.target.closest("[data-target]");
+  if (!btn || !G.targets) return;
+  var t = G.targets.filter(function(u){ return u.id===btn.getAttribute("data-target"); })[0];
+  if (!t) return;
+  G.menuIdx = G.targets.indexOf(t);
+  if (G.inspect !== t){ G.inspect = t; renderUnitCard(); }
+});
 $("actionPanel").addEventListener("click", function(evt){
   var btn = evt.target.closest("button");
   if (!btn || btn.disabled) return;
@@ -5183,12 +6212,22 @@ function sfx(name){
     case "defeat": [392,370,349,262].forEach(function(f,i){ tone(f,.55,"triangle",.16,null,i*.24); }); break;
   }
 }
-/* 背景音樂（assets 內 ogg/mp3，循環）：標題／編隊播輕快版 title-theme-v2；
-   戰鬥每章不同——第一章 battle-theme、第二章 battle-chapter2、第三章 battle-chapter3 */
+/* 背景音樂（assets 內 ogg/mp3，循環）：參考舒伯特《3首軍隊行進曲》
+   第3首（降E大調 D733 Op.51，Allegro vivace）風格的原創合成——
+   只學風格不抄旋律：2/4 活潑快板、附點節奏、號角式三和弦旋律、
+   重複和弦伴奏、Trio 中段對比，編制銅管＋弦樂＋軍鼓＋定音鼓。
+   四首同屬降E大調家族但各不相同：標題 title-theme-v2（降E大調
+   132bpm 輕版，弦樂主奏）；第一章河畔 battle-theme（降B大調
+   140bpm 明亮，小號＋弦樂）；第二章森林遺跡 battle-chapter2
+   （C小調＝降E關係小調 124bpm 沉穩，法國號＋大提琴主奏、定音鼓
+   較重）；第三章王城高地 battle-chapter3（降E大調 144bpm 盛大，
+   全銅管號角＋弦樂跑句）。每首 64 小節 A A' A A' B B' A A' 循環，
+   尾巴殘響折回開頭無縫接續。?v=schubert1 避開舊曲快取。 */
 var BGM_FILES = { title:"title-theme-v2", battle:"battle-theme", battle2:"battle-chapter2", battle3:"battle-chapter3" };
 var BGM_NAMES = ["title","battle","battle2","battle3"];
-/* 各曲音量校正：第三章平均音量低約 4.7dB，補 1.25 倍（峰值仍不爆）；標題曲略收 */
-var BGM_LEVEL = { title:0.92, battle:1, battle2:1, battle3:1.25 };
+/* 各曲音量校正（舒伯特風版實測 mean volume：標題 -15.1dB／一至三章 -14.0dB，
+   標題本就較輕；三章銅管最亮，略壓一點） */
+var BGM_LEVEL = { title:0.95, battle:1, battle2:0.95, battle3:0.9 };
 function battleBgmName(){ return ["battle","battle2","battle3"][Math.min(2, Math.max(0, G.stageIdx|0))]; }
 function bgmEl(name){
   if (bgmTracks[name]) return bgmTracks[name];
@@ -5196,15 +6235,11 @@ function bgmEl(name){
   el.loop = true;
   el.preload = (name==="title" || name==="battle") ? "auto" : "metadata";
   var canOgg = el.canPlayType && el.canPlayType('audio/ogg; codecs="vorbis"');
-  el.src = "assets/" + BGM_FILES[name] + "." + (canOgg ? "ogg" : "mp3");
+  el.src = "assets/" + BGM_FILES[name] + "." + (canOgg ? "ogg" : "mp3") + "?v=schubert1";
   el.volume = Math.min(1, bgmVolume * BGM_LEVEL[name]);
   bgmTracks[name] = { el: el, gain: null, fadeInt: null, wired: false };
   if (bgmGain) wireBgmTrack(name);
   return bgmTracks[name];
-}
-function warmBgm(name){
-  var t = bgmEl(name);
-  if (t.el.preload !== "auto"){ t.el.preload = "auto"; try{ t.el.load(); }catch(e){} }
 }
 function wireBgmTrack(name){
   var t = bgmEl(name);
@@ -5252,12 +6287,24 @@ function fadeTrack(name, to, secs, pauseAfter){
 function applyBgm(){
   if (!bgmUnlocked || !soundOn || !bgmWanted) return;
   var name = bgmWanted, t = bgmEl(name);
-  if (bgmCurrent === name && !t.el.paused) return;
+  if (bgmCurrent === name && !t.el.paused){
+    /* 同曲續播（編隊→出擊不重頭）。但要清掉可能殘留的暫停計時
+       （快速關／開音效時 stopBgm 排的），並把被淡出的音量淡回來，
+       否則計時到點會把正在播的曲子暫停、或一直無聲。 */
+    var hadTimer = !!bgmFadeTimers[name];
+    if (hadTimer){ clearTimeout(bgmFadeTimers[name]); bgmFadeTimers[name] = null; }
+    var fadedOut = t.gain ? t.gain.gain.value < BGM_LEVEL[name] * 0.98
+                          : t.el.volume < bgmVolume * BGM_LEVEL[name] * 0.98;
+    if (hadTimer || fadedOut) fadeTrack(name, 1, 0.35, false);
+    document.body.setAttribute("data-bgm", name);
+    return;
+  }
   BGM_NAMES.forEach(function(other){
     if (other !== name && !bgmEl(other).el.paused) fadeTrack(other, 0, 0.9, true);
   });
-  if (bgmCurrent !== name){ try{ t.el.currentTime = 0; }catch(e){} }
+  if (bgmCurrent !== name){ try{ t.el.currentTime = 0; }catch(e){} t.playRetries = 0; }
   bgmCurrent = name;
+  document.body.setAttribute("data-bgm", name);
   if (t.el.paused){
     if (t.gain && audioCtx){
       t.gain.gain.cancelScheduledValues(audioCtx.currentTime);
@@ -5266,7 +6313,16 @@ function applyBgm(){
   }
   fadeTrack(name, 1, 1.0, false);
   var pr = t.el.play();
-  if (pr && pr.catch) pr.catch(function(){});
+  if (pr && pr.then){
+    pr.then(function(){ t.playRetries = 0; }).catch(function(){
+      /* play() 被擋（尚未載入／被 load() 中斷）不要就此無聲：
+         仍是想要的曲子就稍後重試，最多三次。 */
+      if (bgmWanted === name && soundOn && (t.playRetries || 0) < 3){
+        t.playRetries = (t.playRetries || 0) + 1;
+        setTimeout(applyBgm, 700);
+      }
+    });
+  }
 }
 function setBgm(name){ bgmWanted = name; applyBgm(); }
 function stopBgm(){
@@ -5297,7 +6353,7 @@ $("bgmVol").addEventListener("input", function(){
 
 /* ================= 初始化 ================= */
 G.partyState = freshPartyState(1);
-G.formation = PARTY.map(function(p){ return p.id; });
+G.formation = stageRoster(G.stageIdx || 0);
 G.phase = "title";
 setupStage(0);
 showTitle();

@@ -73,11 +73,10 @@
     background:#24211a;
   }
   .board-wrap > canvas#board{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:manipulation; }
-  .tilt{ display:none; } /* 原上下景深模糊帶會讓畫面糊掉，移除 */
-  .tilt.top{ top:0; -webkit-mask-image:linear-gradient(180deg,#000 30%,transparent); mask-image:linear-gradient(180deg,#000 30%,transparent); }
-  .tilt.bottom{ bottom:0; -webkit-mask-image:linear-gradient(0deg,#000 30%,transparent); mask-image:linear-gradient(0deg,#000 30%,transparent); }
+  /* 暗角：CSS 層只做輕量保底（WebGL 不可用時仍有），主要暗角＋移軸景深
+     在 WebGL2 後製 shader 內完成，焦點跟著行動角色走。 */
   .vignette{ position:absolute; inset:0; pointer-events:none; z-index:2;
-    background:radial-gradient(ellipse at 50% 44%, transparent 58%, rgba(6,4,2,.40) 100%); }
+    background:radial-gradient(ellipse at 50% 44%, transparent 56%, rgba(8,6,10,.26) 100%); }
   /* ---------- battle HUD overlay（敵方資訊卡／底部頭像列） ---------- */
   /* 敵方資訊小卡：縮小貼在棋盤右上角，不擋棋盤中央與人物 */
   .enemy-card{
@@ -893,8 +892,6 @@
   <div class="layout">
     <div class="board-wrap" id="boardWrap">
       <canvas id="board" width="960" height="640" aria-label="戰棋棋盤：點選藍色格子移動，點選敵人攻擊"></canvas>
-      <div class="tilt top"></div>
-      <div class="tilt bottom"></div>
       <div class="vignette"></div>
       <div class="toast" id="toast"></div>
       <div class="tile-info" id="tileInfo">將游標移到格子上查看地形</div>
@@ -1928,6 +1925,11 @@ function drawBackground(t){
       var fl=.68+.22*Math.sin(ambT(t)*.006+wi*2.1)+.1*Math.sin(ambT(t)*.017+wi*5.3);   // 窗光閃爍
       ctx.fillStyle = "rgba(255,205,130,"+fl+")";
       ctx.fillRect(wd[0],wd[1],7,10);
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      var wg = ctx.createRadialGradient(wd[0]+3,wd[1]+5,1,wd[0]+3,wd[1]+5,30);
+      wg.addColorStop(0,"rgba(255,178,92,"+(.20*fl)+")"); wg.addColorStop(1,"rgba(255,178,92,0)");
+      ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(wd[0]+3,wd[1]+5,30,0,6.29); ctx.fill();
+      ctx.restore();
     });
   } else if (themeName==="forest"){
     for (var tr=0;tr<30;tr++){
@@ -1981,6 +1983,15 @@ function drawBackground(t){
       ctx.fillRect(hx-5,hy-hw*.3,10,hw*.3);
       ctx.fillStyle = "rgba(120,112,100,.95)";        // 煙囪
       ctx.fillRect(hx+hw*.26,hy-hw*.96,9,hw*.3);
+      // 窗光灑在屋前草地：暖橘光池隨火光呼吸（點光源染色地面）
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      ctx.translate(hx, hy + 10); ctx.scale(1, .30);
+      var pool = ctx.createRadialGradient(0,0,4,0,0,hw*1.05);
+      pool.addColorStop(0,"rgba(255,172,84,"+(.17*hfl)+")");
+      pool.addColorStop(.6,"rgba(255,156,72,"+(.08*hfl)+")");
+      pool.addColorStop(1,"rgba(255,156,72,0)");
+      ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(0,0,hw*1.05,0,6.29); ctx.fill();
+      ctx.restore();
     });
   }
   ctx.restore();
@@ -2310,6 +2321,28 @@ function drawTile(x,y,t){
   var h = heightAt(x,y), c = tileCenterH(x,y,h), terr = terrainAt(x,y);
   var img = getTileCanvas(x,y);
   ctx.drawImage(img, c.x - TILE_W/2 - 3, c.y - TILE_H/2 - 3, img.width / RENDER_SCALE, img.height / RENDER_SCALE);
+  if (terr==="w" || terr==="d"){
+    // 水面冷藍反光：右上天光在水面拉出一層冷色 sheen，與暖陽形成冷暖對比
+    ctx.save(); diamond(c.x, c.y, TILE_W-2, TILE_H-1); ctx.clip();
+    var sheen = ctx.createLinearGradient(c.x-TILE_W/2, c.y+TILE_H/2, c.x+TILE_W/2, c.y-TILE_H/2);
+    sheen.addColorStop(0,"rgba(64,116,168,.05)");
+    sheen.addColorStop(.62,"rgba(110,178,222,"+(terr==="w" ? .17 : .11)+")");
+    sheen.addColorStop(1,"rgba(190,228,246,"+(terr==="w" ? .20 : .12)+")");
+    ctx.fillStyle = sheen; ctx.fillRect(c.x-TILE_W/2, c.y-TILE_H/2, TILE_W, TILE_H);
+    ctx.restore();
+  } else if (terr==="s" || terr==="b" || terr==="e"){
+    // 河畔石塊吃到水面冷藍反光（鄰水才有，離水石面維持暖灰）
+    var nearWater = [[1,0],[-1,0],[0,1],[0,-1]].some(function(d){
+      return inBounds(x+d[0], y+d[1]) && "wd".indexOf(terrainAt(x+d[0], y+d[1])) >= 0;
+    });
+    if (nearWater){
+      ctx.save(); diamond(c.x, c.y, TILE_W-2, TILE_H-1); ctx.clip();
+      var cool = ctx.createLinearGradient(c.x-TILE_W/2, c.y, c.x+TILE_W/2, c.y-TILE_H/2);
+      cool.addColorStop(0,"rgba(92,148,196,.04)"); cool.addColorStop(1,"rgba(140,196,232,.15)");
+      ctx.fillStyle = cool; ctx.fillRect(c.x-TILE_W/2, c.y-TILE_H/2, TILE_W, TILE_H);
+      ctx.restore();
+    }
+  }
   if (terr==="w" || terr==="d"){                    // 河水／淺灘順流：波紋往下游漂移（不進快取）
     ctx.save(); diamond(c.x, c.y, TILE_W-2, TILE_H-1); ctx.clip();
     ctx.lineWidth = 2.4; ctx.lineCap = "round";
@@ -3050,11 +3083,19 @@ function litUnitSprite(key){
     var r = d[i], gg = d[i+1], b = d[i+2];
     var mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
     var metal = (mx > 100 && (mx - mn) / Math.max(mx, 1) < 0.30) ? 1 : 0;
-    var spec = Math.pow(Math.max(0, nx*Hv[0] + ny*Hv[1] + nz*Hv[2]), 24) * metal * 0.55;
+    var spec = Math.min(0.32, Math.pow(Math.max(0, nx*Hv[0] + ny*Hv[1] + nz*Hv[2]), 24) * metal * 0.38);
     var amb = 0.88;
-    var mr = Math.min(1.24, amb + diff*0.40 + fill*0.08);
-    var mg = Math.min(1.21, amb + diff*0.36 + fill*0.10);
-    var mb = Math.min(1.20, amb + diff*0.30 + fill*0.16);
+    /* 光照夾制 clamp(light, 0.86, 1.15)：法線光再強也不把 16 色平色塊
+       與兩點眼睛洗白；深色粗輪廓（原圖亮度低）幾乎不受光，保持深色。 */
+    var mr = Math.max(0.86, Math.min(1.15, amb + diff*0.34 + fill*0.07));
+    var mg = Math.max(0.86, Math.min(1.14, amb + diff*0.31 + fill*0.09));
+    var mb = Math.max(0.86, Math.min(1.13, amb + diff*0.26 + fill*0.14));
+    var origLum = (r*0.299 + gg*0.587 + b*0.114) / 255;
+    if (origLum < 0.16){
+      var ok = origLum / 0.16;
+      mr = 1 + (mr - 1) * ok; mg = 1 + (mg - 1) * ok; mb = 1 + (mb - 1) * ok;
+      spec *= ok;
+    }
     var lr = Math.min(255, r*mr + spec*255);
     var lg = Math.min(255, gg*mg + spec*242);
     var lb = Math.min(255, b*mb + spec*204);
@@ -3178,6 +3219,31 @@ function hopPose(u, t){
   }
   return pose;
 }
+/* 接觸陰影：底座與地磚接觸面壓一層深、邊緣羽化的橢圓暗影（雙層：
+   外層大而淡的環境遮蔽＋內層貼著底座底的深色接觸線），消除棋子
+   「浮在格子上」的感覺。陽光在右上，影子略偏左下；跳躍時縮小變淡
+   但核心不消失。 */
+function drawContactShadow(g, u, fx, fy, scale, sf, lift){
+  var shK = 1 - Math.min(lift, 26*scale) / (78*scale);
+  var rx = (u.boss ? 42 : 34) * scale * (sf || 1) * shK;
+  var cx = fx - 3*scale*shK, cy = fy + 2.5*scale;
+  g.save();
+  g.translate(cx, cy); g.scale(1, .30);
+  var outer = g.createRadialGradient(0, 0, rx*.18, 0, 0, rx);
+  outer.addColorStop(0, "rgba(6,8,16," + (.60*shK).toFixed(3) + ")");
+  outer.addColorStop(.55, "rgba(6,8,16," + (.40*shK).toFixed(3) + ")");
+  outer.addColorStop(.82, "rgba(6,8,16," + (.16*shK).toFixed(3) + ")");
+  outer.addColorStop(1, "rgba(6,8,16,0)");
+  g.fillStyle = outer;
+  g.beginPath(); g.arc(0, 0, rx, 0, 6.29); g.fill();
+  var inner = g.createRadialGradient(0, 0, 1, 0, 0, rx*.72);
+  inner.addColorStop(0, "rgba(4,5,12," + (.42*shK).toFixed(3) + ")");
+  inner.addColorStop(.78, "rgba(4,5,12," + (.26*shK).toFixed(3) + ")");
+  inner.addColorStop(1, "rgba(4,5,12,0)");
+  g.fillStyle = inner;
+  g.beginPath(); g.arc(0, 0, rx*.72, 0, 6.29); g.fill();
+  g.restore();
+}
 function drawChessBase(g, u, cx, groundY, scale, light, pose){
   var d = baseDims(u, scale);
   var col = (u.team === "player" ? BASE_COLORS.player : BASE_COLORS.enemy)[u.boss ? "boss" : u.cls] || "#2c4a7d";
@@ -3228,12 +3294,12 @@ function unitLightFilter(light, cls){
   // 一起改）：dim 只微降亮度、反而補飽和，維持實色；行動中靠聚光燈＋
   // 標記＋微亮區分，不靠把其他人壓暗。法師／僧侶完全不變暗。
   if (cls === "mage" || cls === "cleric"){
-    if (light === "active") return "brightness(1.08) saturate(1.25)";
-    if (light === "dim") return "brightness(1.02) saturate(1.22)";
+    if (light === "active") return "brightness(1.04) saturate(1.25)";
+    if (light === "dim") return "brightness(1.00) saturate(1.22)";
     return "";
   }
-  if (light === "active") return "brightness(1.10) saturate(1.12)";
-  if (light === "dim") return "brightness(.93) saturate(1.10)";
+  if (light === "active") return "brightness(1.05) saturate(1.12)";
+  if (light === "dim") return "brightness(.95) saturate(1.10)";
   return "";
 }
 function drawUnitSprite(g, u, fx, fy, scale, t, light){
@@ -3266,10 +3332,8 @@ function drawUnitSprite(g, u, fx, fy, scale, t, light){
   var punch = swing > 0 ? 1 + Math.sin(Math.min(1,swing)*Math.PI) * .05 : 1;
   g.save();
   g.globalAlpha = u.alpha == null ? 1 : u.alpha;
-  // 腳下影子：留在地面，跳得越高影子越小越淡
-  var shK = 1 - Math.min(lift, 26*scale) / (70*scale);
-  g.fillStyle = "rgba(8,10,20," + (.45 * shK).toFixed(3) + ")";
-  g.beginPath(); g.ellipse(fx, fy + 2*scale, 27*scale*sf*shK, 8*scale*shK, 0, 0, 6.29); g.fill();
+  // 接觸陰影：留在地面，跳得越高越小越淡（羽化雙層，見 drawContactShadow）
+  drawContactShadow(g, u, fx, fy, scale, sf, lift);
   drawChessBase(g, u, fx, groundY, scale, light, pose);
   g.translate(fx + hurtShake, feetY);
   g.rotate(lean + pose.rot);
@@ -3336,10 +3400,8 @@ function drawUnitSpritePixel(g, u, fx, fy, scale, t, light){
   var feetY = groundY - dims.below * pose.baseSqY;
   g.save();
   g.globalAlpha = u.alpha == null ? 1 : u.alpha;
-  // 腳下影子留在地面＋西洋棋底座（與主繪圖一致）
-  var shK = 1 - Math.min(lift, 26*scale) / (70*scale);
-  g.fillStyle = "rgba(8,10,20," + (.45 * shK).toFixed(3) + ")";
-  g.beginPath(); g.ellipse(fx, fy + 2*scale, 27*scale*shK, 8*scale*shK, 0, 0, 6.29); g.fill();
+  // 接觸陰影留在地面＋西洋棋底座（與主繪圖一致）
+  drawContactShadow(g, u, fx, fy, scale, 1, lift);
   drawChessBase(g, u, fx, groundY, scale, light, pose);
   try { g.filter = unitLightFilter(light, u.cls) || "none"; } catch(e){}
   g.translate(fx + hurtShake*P*scale, feetY);
@@ -3549,7 +3611,7 @@ function drawActiveSpotlight(x, feetY, t, front){
     ctx.restore();
   }
   // 多層光錐疊出柔邊：外層寬而淡、內層窄而亮，上窄下寬
-  var layers = front ? [[30,.035],[22,.03]] : [[46,.055],[38,.06],[29,.07]];
+  var layers = front ? [[30,.026],[22,.022]] : [[46,.055],[38,.06],[29,.07]];
   layers.forEach(function(layer){
     var botHalf = layer[0], topHalf = botHalf*.3, a = layer[1]*pulse;
     var beam = ctx.createLinearGradient(0, topY, 0, botY);
@@ -4188,12 +4250,18 @@ function drawForeground(t){
     ctx.quadraticCurveTo(gx+sway*.4, gy+16, gx+sway, gy);
     ctx.stroke();
   }
-  for (var f=0; f<4; f++){
-    var fx2 = ((hash2(f,91)*1100 + t*.016*(1+f*.3)) % 1240) - 140;
-    var fy2 = 486 + f*36 + Math.sin(t*.0006 + f*2.1)*8;
+  var mistA = G.weather==="fog" ? (G.fogDensity==="thick" ? .23 : .18)
+    : G.weather==="rain" ? .14 : G.weather==="snow" ? .12
+    : G.weather==="leaves" ? .10 : .085;
+  var mistCol = G.weather==="sunny" || G.weather==="leaves" ? "238,226,196" : "216,226,232";
+  for (var f=0; f<6; f++){
+    // 視差：前景霧層隨鏡頭反向多移一點（越下層越近、移得越多），與背景拉開深度
+    var par = (CAM.cx - 480) * CAM.scale * (0.10 + f*0.055);
+    var fx2 = ((hash2(f,91)*1100 + t*.016*(1+f*.3)) % 1240) - 140 - par;
+    var fy2 = 452 + f*32 + Math.sin(t*.0006 + f*2.1)*8 - (CAM.cy - 320) * CAM.scale * 0.04;
     var fogG = ctx.createRadialGradient(fx2,fy2,4,fx2,fy2,180);
-    fogG.addColorStop(0,"rgba(222,226,208,.15)");
-    fogG.addColorStop(1,"rgba(222,226,208,0)");
+    fogG.addColorStop(0,"rgba("+mistCol+","+mistA+")");
+    fogG.addColorStop(1,"rgba("+mistCol+",0)");
     ctx.fillStyle = fogG;
     ctx.save(); ctx.translate(fx2,fy2); ctx.scale(1,.3); ctx.translate(-fx2,-fy2);
     ctx.beginPath(); ctx.arc(fx2,fy2,180,0,6.29); ctx.fill();
@@ -4322,6 +4390,78 @@ function drawFogMarker(u, t){
     ctx.fillText("霧中敵人", c.x, c.y - 66 + bob);
   }
   ctx.restore();
+}
+/* 低層薄霧（世界座標，畫在人物之後、霧影標記之前）：貼著河面與低窪
+   地面緩慢橫向流動；鏡頭移動時額外反向偏移一點產生視差。濃度跟著
+   天氣走（霧天最濃、晴天只剩暖色薄紗），不遮角色上半身。 */
+function drawLowMist(t){
+  if (!G.stage) return;
+  var at = ambT(t);
+  var baseA = G.weather==="fog" ? (G.fogDensity==="thick" ? .20 : G.fogDensity==="thin" ? .15 : .07)
+    : G.weather==="rain" ? .12 : G.weather==="snow" ? .10
+    : G.weather==="leaves" ? .08 : .055;
+  var col = G.weather==="sunny" || G.weather==="leaves" ? "240,228,198" : "214,226,234";
+  var parX = -(CAM.cx - 480) * 0.07, parY = -(CAM.cy - 320) * 0.035;
+  for (var y=0;y<ROWS;y++) for (var x=0;x<COLS;x++){
+    var terr = terrainAt(x,y);
+    var onWater = terr==="w" || terr==="d";
+    if (!onWater && !(heightAt(x,y)===0 && hash2(x*7+3,y*11+5) < .16)) continue;
+    var c = tileCenterH(x,y,heightAt(x,y));
+    var drift = ((hash2(x*13,y*17)*56 + at*.0075*(0.7+hash2(x,y)*0.6)) % 56) - 28;
+    var mx = c.x + drift + parX, my = c.y + 7 + Math.sin(at*.00045 + x*1.3 + y*2.1)*2.6 + parY;
+    var mr = onWater ? 74 : 60;
+    var a = baseA * (onWater ? 1 : .62);
+    var mg = ctx.createRadialGradient(mx,my,3,mx,my,mr);
+    mg.addColorStop(0,"rgba("+col+","+a+")");
+    mg.addColorStop(.62,"rgba("+col+","+(a*.45)+")");
+    mg.addColorStop(1,"rgba("+col+",0)");
+    ctx.fillStyle = mg;
+    ctx.save(); ctx.translate(mx,my); ctx.scale(1,.30); ctx.translate(-mx,-my);
+    ctx.beginPath(); ctx.arc(mx,my,mr,0,6.29); ctx.fill(); ctx.restore();
+  }
+}
+/* 前景漂浮光點（Bokeh，螢幕座標、畫在角色與天氣之前的最上層）：
+   幾顆半透明、大而模糊的暖黃光點（霧／雨／雪天轉冷色）以比背景快
+   的速度飄過，鏡頭移動時視差最明顯，拉出前後景深度。透明度壓低，
+   蓋到角色臉上也不洗白。晴／落葉風另加幾片大而柔的前景落葉。 */
+function drawForegroundBokeh(t){
+  var at = ambT(t), w = G.weather;
+  var warm = w==="sunny" || w==="leaves";
+  var col = warm ? "255,214,140" : w==="snow" ? "240,246,252" : "196,216,232";
+  var maxA = warm ? .085 : w==="fog" ? .065 : .05;
+  ctx.save();
+  if (warm) ctx.globalCompositeOperation = "lighter";
+  var parX = -(CAM.cx - 480) * CAM.scale * 0.16;
+  for (var i=0;i<14;i++){
+    var r = 20 + hash2(i,601)*38;
+    var speed = .034 + hash2(i,607)*.036;             // 比背景霧／雲影快
+    var bx = ((hash2(i,613)*1180 + at*speed) % 1180) - 110 + parX;
+    var by = 36 + hash2(i,617)*560 + Math.sin(at*.00055 + i*2.2)*17;
+    var a = maxA * (.45 + .55*Math.abs(Math.sin(at*.00042 + i*1.9)));
+    var bg = ctx.createRadialGradient(bx,by,r*.12,bx,by,r);
+    bg.addColorStop(0,"rgba("+col+","+a+")");
+    bg.addColorStop(.68,"rgba("+col+","+(a*.42)+")");
+    bg.addColorStop(1,"rgba("+col+",0)");
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(bx,by,r,0,6.29); ctx.fill();
+  }
+  ctx.restore();
+  if (warm && !(G.stage && G.stage.theme==="castle" && w!=="leaves")){
+    for (var j=0;j<5;j++){
+      var p = (hash2(j,701) + at*.000085*(0.8+hash2(j,703)*.5)) % 1;
+      var lx = hash2(j,707)*1060 - p*260 + Math.sin(at*.0013 + j*2.4)*30 + parX;
+      var ly = -24 + p*690;
+      var la = Math.sin(p*Math.PI) * .17;
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(Math.sin(at*.0015 + j*2.7)*1.1);
+      ctx.fillStyle = j%2 ? "rgba(216,164,84,"+la+")" : "rgba(196,138,66,"+la+")";
+      ctx.beginPath(); ctx.ellipse(0,0,13,6.5,0,0,6.29); ctx.fill();
+      ctx.strokeStyle = "rgba(140,96,44,"+(la*.8)+")"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-13,0); ctx.lineTo(15,0); ctx.stroke();
+      ctx.restore();
+    }
+  }
 }
 /* 天氣畫面效果（螢幕座標、輕量、不擋格子與人物）：
    雨絲／雪花／霧帶／晴光與整體色調。 */
@@ -4615,6 +4755,7 @@ function drawScene(t){
   }
   if (G.stage){
     drawFogTiles(t);                                   // 霧層蒙住視野外的格子與景物
+    drawLowMist(t);                                    // 河面／低窪薄霧橫流（視差）
     G.units.forEach(function(u){ if (isHiddenEnemy(u)) drawFogMarker(u,t); });
   }
   if (G.dialogue){                                     // 對話重點光：說話者亮、其他人壓暗
@@ -4651,16 +4792,17 @@ function drawScene(t){
   ctx.restore();                                       // 結束鏡頭變換
   drawForeground(t);                                   // 平面 6：前景剪影／光塵（螢幕座標）
   drawWeather(t);                                      // 天氣：雨絲／雪花／霧帶／晴光（輕量不擋人）
+  drawForegroundBokeh(t);                              // 最上層：大顆模糊光點／前景落葉（前後景深度）
   ctx.restore();
 }
 
-/* ================= WebGL2 後製（pixelcore：法線貼圖動態光照・調色盤吸附・Bloom・色散・霧・選取漣漪） =================
+/* ================= WebGL2 後製（pixelcore：移軸景深・Bloom・法線動態光照夾制・冷暖分離色調・暗角・色散・霧・選取漣漪） =================
    法線由畫面亮度推導（同角色試作時的做法）：亮度當高度圖，取梯度得法線，
    再以太陽方向光 + 行動單位／投射物／選取點等動態點光源做漫反射與高光。
    整張畫面一起算，所以主角、敵人、地面、石板、樹、建築、水面、橋
    全部都有立體受光，不是只有角色有光、場景扁平。整體曝光壓暗、
    高光調弱，避免畫面太亮、移動格爆白，同時保住藍色與臉。 */
-var post = { gl:null, canvas:null, chroma:0, ripple:{x:.5,y:.5,start:-10}, prog:null, tex:null, uni:{} };
+var post = { gl:null, canvas:null, chroma:0, ripple:{x:.5,y:.5,start:-10}, prog:null, tex:null, uni:{}, focusY:.52 };
 function initPost(){
   try{
     var c = document.createElement("canvas");
@@ -4672,15 +4814,21 @@ function initPost(){
     if (!gl){ c.remove(); return; }
     var vs = "#version 300 es\nlayout(location=0) in vec2 p; out vec2 vUv;\n" +
       "void main(){ vUv = p*0.5+0.5; gl_Position = vec4(p,0.0,1.0); }";
+    /* 後製管線（HD-2D 微縮模型感）：
+       移軸景深（上下緣柔焦、焦點跟行動角色）→ 輕量 Bloom（只擷取高亮：
+       窗光／魔法／高亮格／水面反光）→ 法線動態光照（夾制上限，角色不
+       洗白）＋點光源染色地面 → 霧帶（鏡頭視差）→ 調色盤吸附 →
+       冷暖分離色調（暗部冷藍、亮部暖琥珀）→ Bloom 疊回 → 暗角。 */
     var fs = "#version 300 es\nprecision highp float;\n" +
       "in vec2 vUv; out vec4 frag;\n" +
       "uniform sampler2D uTex; uniform float uTime; uniform float uChroma; uniform vec2 uRes;\n" +
       "uniform vec2 uRipple; uniform float uRippleAge;\n" +
       "uniform vec2 uLightPos[4]; uniform vec3 uLightCol[4]; uniform float uLightInt[4];\n" +
-      "uniform vec3 uFogCol;\n" +
+      "uniform vec3 uFogCol; uniform float uFocusY; uniform vec2 uCam;\n" +
       "vec3 sampleTex(vec2 uv){ return texture(uTex, uv).rgb; }\n" +
+      "float luma(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }\n" +
       "void main(){\n" +
-      "  vec2 grid = uRes;\n" +                                     // 像素格對齊實際渲染解析度
+      "  vec2 grid = uRes;\n" +                                     // 像素格對齊實際渲染解析度（焦點內保持銳利）
       "  vec2 uv = (floor(vUv*grid)+0.5)/grid;\n" +
       "  vec2 aspect = vec2(1.5, 1.0);\n" +
       "  float rd = length((uv-uRipple)*aspect);\n" +               // 選取漣漪
@@ -4691,22 +4839,43 @@ function initPost(){
       "  col.r = sampleTex(uv+caDir).r;\n" +
       "  col.g = sampleTex(uv).g;\n" +
       "  col.b = sampleTex(uv-caDir).b;\n" +
-      "  vec3 bloom = vec3(0.0);\n" +                               // Bloom
+      /* Tilt-Shift 移軸景深：焦點水平帶（行動角色或戰場中央）清晰，
+         往畫面上緣約 18% 與下緣約 15% 漸進柔焦，微縮模型感。模糊
+         半徑壓小（約 3.5px），邊緣角色仍可辨認、不糊成一團。 */
+      "  float focusDist = abs(uv.y - uFocusY);\n" +
+      "  float blurAmt = smoothstep(0.25, 0.50, focusDist);\n" +
+      "  if (blurAmt > 0.003){\n" +
+      "    vec2 br = vec2(0.0038, 0.0056) * blurAmt;\n" +
+      "    vec3 blurred = col;\n" +
+      "    for(int i=0;i<8;i++){\n" +
+      "      float a = float(i)*0.785398 + 0.3927;\n" +
+      "      blurred += sampleTex(uv + vec2(cos(a),sin(a))*br);\n" +
+      "    }\n" +
+      "    blurred /= 9.0;\n" +
+      "    col = mix(col, blurred, blurAmt * 0.88);\n" +
+      "  }\n" +
+      /* 輕量 Bloom：軟門檻只擷取高亮像素，近＋遠兩圈取樣做輝光，
+         之後在調色後疊回，避免被調色盤吸附量化成色帶。 */
+      "  vec3 bloom = vec3(0.0);\n" +
       "  for(int i=0;i<8;i++){\n" +
       "    float a = float(i)*0.785398;\n" +
-      "    vec2 off = vec2(cos(a),sin(a)) * vec2(0.0045,0.0068);\n" +
-      "    vec3 s = sampleTex(uv+off);\n" +
-      "    bloom += max(s-0.92, 0.0);\n" +
+      "    vec3 s1 = sampleTex(uv + vec2(cos(a),sin(a)) * vec2(0.0045,0.0068));\n" +
+      "    bloom += s1 * smoothstep(0.74, 0.98, luma(s1));\n" +
+      "    if (i % 2 == 0){\n" +
+      "      vec3 s2 = sampleTex(uv + vec2(cos(a),sin(a)) * vec2(0.0117,0.0177));\n" +
+      "      bloom += s2 * smoothstep(0.74, 0.98, luma(s2)) * 0.6;\n" +
+      "    }\n" +
       "  }\n" +
-      "  col += bloom * 0.006;\n" +
-      "  float lum = dot(col, vec3(0.299,0.587,0.114));\n" +
+      "  bloom /= 10.4;\n" +
+      "  float lum = luma(col);\n" +
       "  vec2 px = 1.6 / uRes;\n" +                                 // 亮度梯度 → 法線貼圖
-      "  float hL = dot(sampleTex(uv-vec2(px.x,0.0)), vec3(0.299,0.587,0.114));\n" +
-      "  float hR = dot(sampleTex(uv+vec2(px.x,0.0)), vec3(0.299,0.587,0.114));\n" +
-      "  float hD = dot(sampleTex(uv-vec2(0.0,px.y)), vec3(0.299,0.587,0.114));\n" +
-      "  float hU = dot(sampleTex(uv+vec2(0.0,px.y)), vec3(0.299,0.587,0.114));\n" +
+      "  float hL = luma(sampleTex(uv-vec2(px.x,0.0)));\n" +
+      "  float hR = luma(sampleTex(uv+vec2(px.x,0.0)));\n" +
+      "  float hD = luma(sampleTex(uv-vec2(0.0,px.y)));\n" +
+      "  float hU = luma(sampleTex(uv+vec2(0.0,px.y)));\n" +
       "  vec3 N = normalize(vec3((hL-hR)*1.5, (hD-hU)*1.5, 1.0));\n" +
       "  vec3 lightAcc = vec3(0.0);\n" +
+      "  vec3 tintAcc = vec3(0.0);\n" +
       "  float specAcc = 0.0;\n" +
       "  for(int i=0;i<4;i++){\n" +                                 // 動態光源（不畫死在圖裡）
       "    vec3 L; float att;\n" +
@@ -4716,28 +4885,41 @@ function initPost(){
       "      float d = length(dv);\n" +
       "      L = normalize(vec3(dv, 0.42));\n" +
       "      att = uLightInt[i] / (1.0 + d*d*7.0);\n" +
+      "      tintAcc += uLightCol[i] * att;\n" +                    // 點光源顏色染到周圍地面／水面
       "    }\n" +
       "    float diff = max(dot(N,L), 0.0);\n" +
       "    lightAcc += uLightCol[i] * att * diff;\n" +
       "    vec3 Hv = normalize(L + vec3(0.0,0.0,1.0));\n" +
       "    specAcc += att * pow(max(dot(N,Hv),0.0), 28.0);\n" +
       "  }\n" +
-      "  col *= 0.79 + 0.24*lightAcc;\n" +                          // 法線明暗對比加強、整體不變亮（背光面更暗、向光面更亮，避免太亮爆白）
-      "  col += vec3(1.0,0.92,0.80) * specAcc * 0.20 * smoothstep(0.30,0.80,lum);\n" +  // 金屬／水面高光
-
-      "  float fogBand = smoothstep(0.60,1.0,uv.y)*0.055\n" +       // 遠景霧 + 地面霧帶（漂移）
-      "    + smoothstep(0.34,0.0,uv.y)*(0.05+0.035*sin(uv.x*11.0+uTime*0.3+sin(uv.y*9.0)))\n" +
-      "    + 0.028*sin(uv.x*5.0-uTime*0.22)*smoothstep(0.55,0.15,uv.y);\n" +
+      /* 光照夾制 clamp(light, 0.76, 1.13)：整體曝光不爆白，角色平色塊
+         與深色輪廓不被光束／點光沖淡；背光面仍有明暗對比。 */
+      "  vec3 lightMul = clamp(vec3(0.80) + 0.24*lightAcc, vec3(0.76), vec3(1.13));\n" +
+      "  col *= lightMul;\n" +
+      "  col += tintAcc * 0.055 * (0.35 + 0.65*lum);\n" +
+      "  col += vec3(1.0,0.92,0.80) * min(specAcc, 0.9) * 0.16 * smoothstep(0.30,0.80,lum);\n" +  // 金屬／水面高光（夾制）
+      "  float fogBand = smoothstep(0.60,1.0,uv.y)*0.055\n" +       // 遠景霧 + 地面霧帶（漂移＋鏡頭視差）
+      "    + smoothstep(0.34,0.0,uv.y)*(0.05+0.035*sin(uv.x*11.0+uTime*0.3+uCam.x*2.4+sin(uv.y*9.0)))\n" +
+      "    + 0.028*sin(uv.x*5.0-uTime*0.22+uCam.x*1.6)*smoothstep(0.55,0.15,uv.y);\n" +
       "  col = mix(col, uFogCol, clamp(fogBand,0.0,0.10));\n" +   // 霧帶上限壓低，前景角色（尤其藍袍法師）不被霧色洗淡
       "  vec3 snapped = floor(col*16.0+0.5)/16.0;\n" +              // 調色盤吸附
       "  col = mix(col, snapped, 0.45);\n" +
-      "  col *= vec3(1.01,1.0,0.99);\n" +                          // 暖色調（黃昏光；藍色少壓一點，藍袍不發灰）
+      "  lum = luma(col);\n" +
       "  col = mix(vec3(lum), col, 1.07);\n" +                 // 飽和度（沉穩不過豔，角色顏色站得住）
       "  col = (col-0.5)*1.06+0.5;\n" +                             // 對比加強
+      /* 冷暖分離色調：暗部偏冷藍墨綠、高光偏暖琥珀，16 色角色自然
+         融進場景，不像貼紙；幅度壓小，藍袍不發灰、膚色不偏橘。 */
+      "  lum = clamp(luma(col), 0.0, 1.0);\n" +
+      "  float shadowW = pow(1.0 - lum, 2.0);\n" +
+      "  float highW = pow(smoothstep(0.52, 1.0, lum), 2.0);\n" +
+      "  col = mix(col, col * vec3(0.90, 0.99, 1.10), shadowW * 0.55);\n" +
+      "  col = mix(col, col * vec3(1.07, 1.00, 0.88), highW * 0.50);\n" +
+      "  col += bloom * 0.34;\n" +                                  // Bloom 疊回（窗光／魔法／水面反光發光）
       "  float ring = smoothstep(0.035,0.0,abs(rd-uRippleAge*0.34)) * exp(-uRippleAge*2.2);\n" +
       "  col += vec3(0.55,0.80,1.0) * ring * 0.09;\n" +
-      "  float vig = smoothstep(1.05,0.45,length((uv-0.5)*vec2(1.25,1.0)));\n" +
-      "  col *= mix(0.84,1.0,vig);\n" +
+      /* 暗角：橢圓中心對準戰場中央略偏上，視線鎖在中間；角落不壓死。 */
+      "  float vig = smoothstep(1.02,0.42,length((uv-vec2(0.5,0.54))*vec2(1.18,1.0)));\n" +
+      "  col *= mix(0.79,1.0,vig);\n" +
       "  frag = vec4(clamp(col,0.0,1.0),1.0);\n" +
       "}";
     function sh(type, src){
@@ -4758,13 +4940,14 @@ function initPost(){
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     var tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    // LINEAR：移軸／Bloom 取樣平滑插值；主畫面 uv 已吸附像素格中心，焦點內仍銳利
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     post.gl = gl; post.canvas = c; post.prog = prog; post.tex = tex;
-    ["uTex","uTime","uChroma","uRipple","uRippleAge","uFogCol","uRes"].forEach(function(n){
+    ["uTex","uTime","uChroma","uRipple","uRippleAge","uFogCol","uRes","uFocusY","uCam"].forEach(function(n){
       post.uni[n] = gl.getUniformLocation(prog, n);
     });
     post.uni.lightPos = gl.getUniformLocation(prog, "uLightPos[0]");
@@ -4796,6 +4979,20 @@ function drawPost(t){
   gl.uniform1f(post.uni.uChroma, post.chroma);
   gl.uniform2f(post.uni.uRipple, post.ripple.x, post.ripple.y);
   gl.uniform1f(post.uni.uRippleAge, Math.max(0, t/1000 - post.ripple.start));
+  // 移軸焦點：行動角色（或對話說話者）所在水平帶清晰，其餘上下緣柔焦；
+  // 沒人行動時鎖戰場中央。平滑追蹤，換人時焦點緩緩滑過去不跳。
+  var focusTarget = .52;
+  var focusUnit = (G.phase==="battle" && G.active && G.active.alive) ? G.active
+    : (G.dialogue ? dialogueSpeaker(G.dialogue.lines[G.dialogue.idx]) : null);
+  if (focusUnit){
+    var fc = tileCenter(focusUnit.rx, focusUnit.ry);
+    var fs2 = worldToScreen(fc.x, fc.y - 26);
+    focusTarget = Math.max(.22, Math.min(.78, 1 - fs2.y/640));
+  }
+  post.focusY += (focusTarget - post.focusY) * .055;
+  if (Math.abs(focusTarget - post.focusY) < .001) post.focusY = focusTarget;
+  gl.uniform1f(post.uni.uFocusY, post.focusY);
+  gl.uniform2f(post.uni.uCam, (CAM.cx-480)/480 * CAM.scale, (CAM.cy-320)/320 * CAM.scale);
   var fogRgb = G.weather==="fog" ? [.62,.68,.71] : G.weather==="rain" ? [.36,.44,.52]
     : G.weather==="snow" ? [.72,.78,.86] : G.weather==="leaves" ? [.55,.52,.38] : null;
   if (fogRgb){
@@ -7114,7 +7311,7 @@ function forecastHtml(){
 var GAME_VERSION = "v1.0.2";
 var updateOpen = true, updateHistoryOpen = false;
 function updateBullets102(){
-  return '<li><b>第三章黑將軍調強</b>：黑鐵將軍沃爾夫 HP 108、攻擊 28，專屬頭目技<b>黑鐵旋風斬</b>橫掃相鄰隊員，半血<b>怒髮衝冠</b>攻擊與速度提升，還有補血頭目技<b>黑鐵軍魂</b>幫自己與相鄰隊友回復。</li>' +
+  return '<li><b>第三章黑將軍調強</b>：黑鐵將軍沃爾夫 HP 150、攻擊 28，專屬頭目技<b>黑鐵旋風斬</b>橫掃相鄰隊員，半血<b>怒髮衝冠</b>攻擊與速度提升，還有補血頭目技<b>黑鐵軍魂</b>幫自己與相鄰隊友回復。</li>' +
     '<li><b>升級可以選技能</b>：每次升級由你選擇學一個新技能，或升級自己帶著的技能；每人最多帶 2 個技能，上戰場前在編隊畫面可以替換攜帶。</li>' +
     '<li><b>敵人隨我方等級變強</b>：敵人等級與數值依出擊隊伍平均等級調整，練得越高等，敵人也越強。</li>' +
     '<li><b>所有人物和敵人血量 ×1.55</b>，傷害不變，戰鬥節奏拉長、不再一輪集火就收掉人。</li>' +

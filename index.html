@@ -7,6 +7,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon-180.png" />
+<!-- PWA：manifest.json 與 sw.js 跟 index.html 一樣放在根目錄（打包要一起包），
+     Chrome 才會出現「安裝為應用程式」；主題色用更新說明面板的深藍。 -->
+<meta name="theme-color" content="#122238" />
+<link rel="manifest" href="manifest.json" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="蒼輝戰記" />
 <title>賽喵喵之蒼輝戰記 — HD-2D 戰棋遊戲</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -8161,6 +8169,26 @@ requestAnimationFrame(mainLoop);
   s.setAttribute("data-goatcounter","https://kalakala.goatcounter.com/count");
   s.async=true;s.src="https://gc.zgo.at/count.js";
   (document.head||document.documentElement).appendChild(s);
+ }catch(e){/* 靜默失敗,不影響遊戲 */}
+})();
+</script>
+<script>
+/* PWA Service Worker 註冊:只在正式部署站(頂層視窗、http/https、非 Muse
+   預覽)註冊根目錄 sw.js,Chrome 才會出現「安裝為應用程式」。
+   sw.js 只快取核心檔案(首頁/manifest/圖示),遊戲素材走網路不進快取。
+   等頁面載入完才註冊,不跟遊戲素材搶第一次載入頻寬;失敗靜默不影響遊戲。 */
+(function registerServiceWorker(){
+ try{
+  if(!("serviceWorker" in navigator))return;
+  if(location.protocol!=="http:"&&location.protocol!=="https:")return;
+  var host=(location.hostname||"").toLowerCase();
+  if(host.indexOf("muse")>=0||host.indexOf("hatch")>=0)return;
+  if(window.top!==window.self)return;
+  var register=function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){/* 靜默失敗 */});
+  };
+  if(document.readyState==="complete")register();
+  else window.addEventListener("load",register);
  }catch(e){/* 靜默失敗,不影響遊戲 */}
 })();
 </script>

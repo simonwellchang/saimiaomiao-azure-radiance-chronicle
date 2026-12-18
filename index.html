@@ -503,6 +503,51 @@
   .concept-close-row{ text-align:center; margin-top:16px; }
   .concept-x{ position:absolute; top:8px; right:8px; min-height:32px; padding:2px 11px;
     border-radius:999px; font-size:.85rem; background:rgba(255,255,255,.06); color:var(--gold2); }
+  /* 更新說明（手機遊戲風格）：標題畫面深藍圓角面板、金色膠囊日期／版號、
+     金點條目；可關閉，標題「更新說明」按鈕可重開，「看完整內容」展開
+     完整版號歷史。每次進版號更新這裡的內容與膠囊日期。 */
+  .update-panel{ position:relative; margin:16px auto 6px; max-width:560px; text-align:left;
+    background:linear-gradient(180deg,#1b2f4d 0%,#122238 55%,#0d1a2e 100%);
+    border:1px solid rgba(127,178,224,.55); border-radius:18px; padding:16px 20px 14px;
+    box-shadow:0 16px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(190,220,255,.25); }
+  .update-panel.hidden,.update-history.hidden{ display:none; }
+  .update-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding-right:38px; }
+  .update-capsule{ display:inline-block; padding:4px 16px; border-radius:999px;
+    background:linear-gradient(180deg,#f0d08a,#c99b45); color:#1c2a44;
+    font-weight:900; font-size:.92rem; letter-spacing:.06em;
+    box-shadow:0 3px 12px rgba(232,197,120,.35); }
+  .update-title{ font-family:"Noto Serif TC",serif; font-weight:900; font-size:1.08rem;
+    letter-spacing:.14em; color:#eaf2ff; }
+  .update-x{ position:absolute; top:10px; right:10px; min-height:32px; min-width:32px; padding:2px 9px;
+    border-radius:999px; font-size:.85rem; background:rgba(255,255,255,.08);
+    border-color:rgba(160,200,240,.45); color:#dbe9fb; }
+  .update-list{ margin:12px 0 2px; padding:0; list-style:none; }
+  .update-list li{ position:relative; padding:3px 0 3px 20px; color:#d7e5f5;
+    line-height:1.65; font-size:.94rem; }
+  .update-list li::before{ content:""; position:absolute; left:3px; top:.72em;
+    width:7px; height:7px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#ffe9b8,#d8b26a 75%); }
+  .update-list b{ color:#f0d9a4; }
+  .update-btns{ display:flex; gap:9px; justify-content:center; flex-wrap:wrap; margin-top:13px; }
+  .update-btns button{ min-height:42px; padding:7px 22px; border-radius:999px; font-size:.94rem; }
+  .update-btns .update-more{ background:linear-gradient(180deg,#f0d08a,#c99b45);
+    color:#1c2a44; border-color:#f4dc9f; font-weight:900; }
+  .update-btns .update-close{ background:rgba(255,255,255,.07); color:#dbe9fb;
+    border-color:rgba(160,200,240,.45); }
+  .update-history{ margin-top:14px; padding-top:12px; border-top:1px solid rgba(127,178,224,.35); }
+  .update-history h4{ margin:12px 0 2px; color:#f0d9a4; font-size:.96rem; letter-spacing:.08em; }
+  .update-history h4:first-child{ margin-top:0; }
+  .update-history .update-list{ margin-top:4px; }
+  .update-history .update-list li{ font-size:.9rem; }
+  @media (max-width:560px){
+    .update-panel{ padding:13px 14px 12px; margin-top:13px; }
+    .update-list li{ font-size:.9rem; line-height:1.6; }
+    .update-title{ font-size:1rem; }
+    /* 手機直式面板比一屏長：條目區自己捲動，「看完整內容／關閉」
+       永遠露在面板下方，不被標題面板底部黏性按鈕列蓋住。 */
+    .update-panel > .update-list{ max-height:44dvh; overflow-y:auto; padding-right:4px; }
+    .update-history .update-list{ max-height:30dvh; overflow-y:auto; padding-right:4px; }
+  }
   .game-credit{ margin-top:14px; padding-top:12px; border-top:1px solid rgba(216,178,106,.25); color:var(--muted); font-size:.8rem; line-height:1.7; text-align:center; }
   footer.game-credit{ margin-top:18px; padding:14px 8px 4px; }
   /* ---------- dialogue (spotlight conversation) ---------- */
@@ -651,7 +696,13 @@
      現在中間欄就是人物狀態卡（頭像／職業／HP／TP／能力／技能），
      下方接戰況紀錄，右欄固定給指令，版面填滿不留空黑。 */
   @media (max-height:540px) and (orientation:landscape){
-    body{ overflow:hidden; }
+    /* 橫式一屏：把 html/body 釘死在視窗上。直式捲到底再轉橫式時，
+       舊捲動位置會被帶過來（標題列被切掉一半、棋盤往上擠、人物卡
+       上緣被裁），而 overflow:hidden 又讓使用者捲不回去；釘死後頁面
+       捲動位置無從殘留，JS 再於轉向時重置各面板內部捲動並重算版面
+       （見 resetScrollPositions／scheduleOrientationReset）。 */
+    html,body{ height:100dvh; overflow:hidden; overscroll-behavior:none; }
+    body{ position:fixed; top:0; left:0; right:0; }
     .app{ padding:4px 0 6px; height:100dvh; display:flex; flex-direction:column; }
     .topbar{ padding:0 10px; margin-bottom:5px; flex-wrap:nowrap; flex:none; }
     .stage-info{ flex-wrap:nowrap; overflow:hidden; }
@@ -841,7 +892,7 @@
       </section>
     </aside>
   </div>
-  <footer class="game-credit">作者：賽喵喵 · 賽喵喵之蒼輝戰記（SaiMiaoMiao: Azure Radiance Chronicle）v1.0.0 — 原創致敬作品：玩法靈感來自《三角戰略》（Triangle Strategy）</footer>
+  <footer class="game-credit">作者：賽喵喵 · 賽喵喵之蒼輝戰記（SaiMiaoMiao: Azure Radiance Chronicle）v1.0.1 — 原創致敬作品：玩法靈感來自《三角戰略》（Triangle Strategy）</footer>
 </div>
 
 <!-- help modal -->
@@ -1281,15 +1332,104 @@ function fitBoardResolution(){
   if (typeof tileCache !== "undefined") tileCache = {};
 }
 var fitTimer = null;
+/* ---------- 轉向（直式⇄橫式）重置捲動與版面 ----------
+   手機直式往下滑到底再轉橫式，瀏覽器會把直式的頁面捲動位置帶進
+   橫式：標題列被切掉一半、棋盤往上擠、人物卡上緣被裁；指令選單
+   本身是固定定位，但它內部的捲動位置也留著，標題列會被捲走。
+   橫式 CSS 已把 body 釘死（見橫式 media query），這裡再於每次
+   轉向時把頁面與各面板捲動全部歸零、重算棋盤解析度。iOS 轉向
+   動畫與網址列收放會讓視窗尺寸分幾段才定下來、捲動位置也可能
+   在動畫後才被還原，所以立即＋延遲多次重跑，確保橫式一進來
+   就是完整的一屏。只在方向真的翻轉時重置，一般 resize（桌機
+   拉視窗、直式捲動時網址列收放）不動捲動位置。 */
+try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+function currentOrientation(){
+  return window.innerWidth >= window.innerHeight ? "landscape" : "portrait";
+}
+var lastOrientation = currentOrientation();
+function resetScrollPositions(){
+  try { window.scrollTo(0, 0); } catch (e) {}
+  var root = document.scrollingElement || document.documentElement;
+  if (root){ root.scrollTop = 0; root.scrollLeft = 0; }
+  if (document.body){ document.body.scrollTop = 0; document.body.scrollLeft = 0; }
+  /* 面板內部捲動一併歸零：指令選單（標題列被捲走就是它）、人物卡、
+     編隊／結算／說明面板、單位詳細卡、底部頭像列。戰況紀錄例外，
+     它本來就停在最新一筆，歸位到底部。 */
+  var scrollers = document.querySelectorAll(
+    "#cmdMenu, #unitPanel, .overlay, .sheet, .detail-card, .hud-order, .update-list");
+  for (var i = 0; i < scrollers.length; i++){
+    scrollers[i].scrollTop = 0;
+    scrollers[i].scrollLeft = 0;
+  }
+  var log = document.getElementById("log");
+  if (log) log.scrollTop = log.scrollHeight;
+}
+function relayoutAfterOrientation(){
+  lastOrientation = currentOrientation();
+  /* 焦點還停在轉向前點過的按鈕／滑桿上時，瀏覽器可能為了讓它
+     露出來而再次捲動畫面，先放掉焦點再歸零。 */
+  var ae = document.activeElement;
+  if (ae && ae !== document.body && ae.blur) ae.blur();
+  camCheck();
+  resetScrollPositions();
+  fitBoardResolution();
+  if (document.body) void document.body.offsetHeight;   /* 強制重算版面 */
+  resetScrollPositions();
+}
+var orientResetTimers = [];
+function scheduleOrientationReset(){
+  /* 只管手機尺寸的轉向；桌機拉視窗跨過正方形比例時不搶捲動位置，
+     只照舊重算棋盤解析度（橫式一屏版面本來就只在矮螢幕啟用）。 */
+  if (Math.min(window.innerWidth, window.innerHeight) > 600){
+    lastOrientation = currentOrientation();
+    camCheck();
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitBoardResolution, 150);
+    return;
+  }
+  for (var i = 0; i < orientResetTimers.length; i++) clearTimeout(orientResetTimers[i]);
+  orientResetTimers = [];
+  clearTimeout(fitTimer);
+  relayoutAfterOrientation();
+  if (window.requestAnimationFrame){
+    requestAnimationFrame(function(){ requestAnimationFrame(relayoutAfterOrientation); });
+  }
+  [50, 150, 300, 600].forEach(function(ms){
+    orientResetTimers.push(setTimeout(relayoutAfterOrientation, ms));
+  });
+}
+function checkOrientationFlip(){
+  if (currentOrientation() === lastOrientation) return false;
+  scheduleOrientationReset();
+  return true;
+}
 window.addEventListener("resize", function(){
   camCheck();
+  if (checkOrientationFlip()) return;
   clearTimeout(fitTimer);
   fitTimer = setTimeout(fitBoardResolution, 150);
 });
 window.addEventListener("orientationchange", function(){
-  clearTimeout(fitTimer);
-  fitTimer = setTimeout(function(){ camCheck(); fitBoardResolution(); }, 250);
+  /* 此事件可能在尺寸交換前就觸發，先排重置；尺寸真的換過來時
+     resize／matchMedia 還會再偵測到翻轉、再排一輪。 */
+  scheduleOrientationReset();
 });
+try {
+  var orientQuery = window.matchMedia("(orientation: landscape)");
+  var onOrientQuery = function(){ scheduleOrientationReset(); };
+  if (orientQuery.addEventListener) orientQuery.addEventListener("change", onOrientQuery);
+  else if (orientQuery.addListener) orientQuery.addListener(onOrientQuery);
+} catch (e) {}
+try {
+  if (window.screen && screen.orientation && screen.orientation.addEventListener){
+    screen.orientation.addEventListener("change", scheduleOrientationReset);
+  }
+} catch (e) {}
+try {
+  if (window.visualViewport){
+    window.visualViewport.addEventListener("resize", checkOrientationFlip);
+  }
+} catch (e) {}
 var G = {
   phase:"title",            // title | battle | over
   stageIdx:0, stage:null, theme:THEMES.sunset,
@@ -6030,6 +6170,68 @@ function forecastHtml(){
     (notes.length ? '<p class="fc-notes">' + notes.join("<br>") + '</p>' : "") + buttons;
 }
 
+/* ================= 更新說明（標題畫面公告） =================
+   手機遊戲風格公告：深藍圓角面板、金色膠囊日期／版號、金點條目。
+   預設顯示在標題畫面，可關閉（✕ 或「關閉」），標題「更新說明」
+   按鈕可重開；「看完整內容」展開完整版號歷史。關閉狀態在同一
+   次遊玩內保留，回標題不重複跳出。進版號時同步改：膠囊日期／
+   版號、本版條目、版號歷史、標題與頁尾版號（目前 v1.0.1）。 */
+var GAME_VERSION = "v1.0.1";
+var updateOpen = true, updateHistoryOpen = false;
+function updateBullets101(){
+  return '<li><b>出擊編制固定人數</b>：第一、二章固定部署 7 人、第三章 8 人，亞連與各章新角色（賽門、尼特、雷洛）固定出征、不能換下，其餘位置自由選。</li>' +
+    '<li><b>第二章敵方加入盜賊</b>：深紫兜帽、彎刀，速度快、專挑弓手與弩手下手。</li>' +
+    '<li><b>第三章敵我都是 8 人</b>，人數對等迎戰黑鐵將軍沃爾夫。</li>' +
+    '<li><b>各章失敗條件不同</b>：第一章零陣亡，任何人倒下就敗北；第二章最多倒 1 人，倒下者下一章無法出征；第三章亞連不能死。</li>' +
+    '<li><b>每章敵人行動不一樣</b>：第一章正面進攻、第二章戰術繞側與補血、第三章集火包圍並保護頭目。</li>' +
+    '<li>三章全部通關後開啟<b>二周目</b>，敵人等級與數值提高、行動更聰明。</li>' +
+    '<li>換上新 favicon：金色西洋棋騎士與交叉劍。</li>' +
+    '<li>修正手機直式捲到底再轉橫式時版面跑掉：轉向後捲動重置、完整一屏，標題列、棋盤、人物卡與指令選單都不被切掉。</li>';
+}
+function updateHtml(){
+  return '<div id="updatePanel" class="update-panel' + (updateOpen ? "" : " hidden") +
+      '" role="region" aria-label="更新說明 ' + GAME_VERSION + '">' +
+    '<button type="button" class="update-x" data-update-close aria-label="關閉更新說明">✕</button>' +
+    '<div class="update-head">' +
+      '<span class="update-capsule">2026-12-18 · ' + GAME_VERSION + '</span>' +
+      '<span class="update-title">更新說明</span>' +
+    '</div>' +
+    '<ul class="update-list">' + updateBullets101() + '</ul>' +
+    '<div id="updateHistory" class="update-history' + (updateHistoryOpen ? "" : " hidden") + '">' +
+      '<h4>' + GAME_VERSION + '（2026-12-18）</h4>' +
+      '<ul class="update-list">' + updateBullets101() + '</ul>' +
+      '<h4>v1.0.0（2026-12-17）</h4>' +
+      '<ul class="update-list">' +
+        '<li>正式版上線：三章戰役（河畔遭遇戰、森林遺跡、王城高地決戰頭目），每章加入一名新夥伴。</li>' +
+        '<li>經典回合制戰棋：等角格子移動、速度行動順序、TP 技能、攻擊預覽與職業克制。</li>' +
+        '<li>每章地形不同（淺灘蘆葦、遺跡石柱、石階城垛），每場隨機天氣，霧天敵人藏在霧中。</li>' +
+        '<li>HD-2D 呈現：Q 版角色站在西洋棋底座上果凍跳躍，選目標時出現拋物線指引。</li>' +
+        '<li>標題與每一章各一首行進曲風格背景音樂，音效與音樂分開調整。</li>' +
+      '</ul>' +
+    '</div>' +
+    '<div class="update-btns">' +
+      '<button type="button" class="update-more" data-update-history aria-expanded="' +
+        (updateHistoryOpen ? "true" : "false") + '" aria-controls="updateHistory">' +
+        (updateHistoryOpen ? "收起完整內容" : "看完整內容") + '</button>' +
+      '<button type="button" class="update-close" data-update-close>關閉</button>' +
+    '</div></div>';
+}
+function syncUpdate(scroll){
+  var panel = $("updatePanel");
+  if (!panel) return;
+  panel.classList.toggle("hidden", !updateOpen);
+  var hist = $("updateHistory");
+  if (hist) hist.classList.toggle("hidden", !updateHistoryOpen);
+  var more = panel.querySelector("[data-update-history]");
+  if (more){
+    more.textContent = updateHistoryOpen ? "收起完整內容" : "看完整內容";
+    more.setAttribute("aria-expanded", updateHistoryOpen ? "true" : "false");
+  }
+  if (scroll && updateOpen){
+    try { panel.scrollIntoView({ behavior:"smooth", block:"nearest" }); } catch (e) {}
+  }
+}
+
 /* ================= 我的概念（隱藏面板）＋章節隱藏 =================
    預設「我的概念」按鈕與第二、三章章節按鈕都不顯示，標題畫面
    只看得到第一章；連按 C 三下（每下間隔 1.2 秒內）概念按鈕與
@@ -6109,6 +6311,7 @@ function showTitle(){
     '<div class="kicker">HD-2D TACTICS</div>' +
     '<h1>賽喵喵之蒼輝戰記</h1>' +
     '<div class="sub">經典回合制戰棋</div>' +
+    updateHtml() +
     '<canvas class="result-party" width="480" height="96" data-anim-party aria-label="夥伴待機動畫"></canvas>' +
     '<p class="story">帝國軍壓境，王國的旗幟在夕陽下搖搖欲墜。率領夥伴們——劍士、槍兵、斧戰士、弓箭手、法師與僧侶，第一章救出傑米後弩手賽門加入，第二章僱傭兵盜賊尼特加入，第三章還有獸族重劍士雷洛加入——以格子移動、職業克制與地形戰術，奪回蒼輝之地。每一章的地形都不同，每場戰鬥的天氣也不同：河畔的淺灘、遺跡的石柱、王城的城垛，還有藏著敵人的濃霧。</p>' +
     '<div class="triangle" aria-label="職業克制：劍剋斧、斧剋槍、槍剋劍">' +
@@ -6133,9 +6336,10 @@ function showTitle(){
         (G.ngPlus ? '<button type="button" class="big-btn ghost" data-overlay="ngoff">回到一周目</button>' : '') +
         '</div></div>'
       : '') +
-    '<div class="row-btns"><button type="button" class="big-btn ghost" data-overlay="help">玩法說明</button></div>' +
+    '<div class="row-btns"><button type="button" class="big-btn ghost" data-overlay="update">更新說明</button>' +
+    '<button type="button" class="big-btn ghost" data-overlay="help">玩法說明</button></div>' +
     conceptHtml() +
-    '<div class="game-credit">作者：賽喵喵 · 賽喵喵之蒼輝戰記（SaiMiaoMiao: Azure Radiance Chronicle）v1.0.0 — 原創致敬作品：玩法靈感來自《三角戰略》（Triangle Strategy）</div>';
+    '<div class="game-credit">作者：賽喵喵 · 賽喵喵之蒼輝戰記（SaiMiaoMiao: Azure Radiance Chronicle）' + GAME_VERSION + ' — 原創致敬作品：玩法靈感來自《三角戰略》（Triangle Strategy）</div>';
   $("overlay").classList.remove("hidden");
   updateTopBar(); renderTurnOrder(); renderUnitCard(); renderActionPanel();
   setBgm("title");
@@ -6613,6 +6817,8 @@ $("turnOrder").addEventListener("click", function(evt){
   if (u){ G.inspect = u; renderUnitCard(); sfx("select"); }
 });
 $("overlaySheet").addEventListener("click", function(evt){
+  if (evt.target.closest("[data-update-close]")){ ensureAudio(); sfx("select"); updateOpen = false; syncUpdate(false); return; }
+  if (evt.target.closest("[data-update-history]")){ ensureAudio(); sfx("select"); updateHistoryOpen = !updateHistoryOpen; syncUpdate(false); return; }
   if (evt.target.closest("[data-concept-close]")){ ensureAudio(); sfx("select"); toggleConceptPanel(false); return; }
   if (evt.target.closest("[data-concept]")){ ensureAudio(); sfx("select"); toggleConceptPanel(); return; }
   var chapterBtn = evt.target.closest("[data-chapter]");
@@ -6627,7 +6833,8 @@ $("overlaySheet").addEventListener("click", function(evt){
   if (!btn) return;
   ensureAudio(); sfx("select");
   var act = btn.getAttribute("data-overlay");
-  if (act==="help") $("helpModal").classList.remove("hidden");
+  if (act==="update"){ updateOpen = true; syncUpdate(true); }
+  else if (act==="help") $("helpModal").classList.remove("hidden");
   else if (act==="deploy") startBattle();
   else if (act==="title") showTitle();
   else if (act==="next"){ setupStage(G.stageIdx+1); showFormation(); }

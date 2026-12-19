@@ -131,13 +131,23 @@
   .hud-current .hc-hp{ font-size:.82rem; color:var(--muted); margin-top:4px; white-space:nowrap; }
   .hud-current .hc-hp b{ color:#fff; font-size:.95rem; }
   .hud-order-wrap{ flex:1; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; }
+  /* 小卡列可橫滑（直式／橫式手指滑、桌機滾輪或拖曳，見下方 JS）：
+     左邊大卡固定不動，只有這列滑。pointer-events 必須開在捲動容器
+     本身，否則 iOS 上從卡片縫隙或卡片上起手都滑不動；
+     -webkit-overflow-scrolling 給慣性滑動，overscroll 擋住滑到底
+     時把手勢傳給頁面（上一頁手勢／整頁橫移）。
+     touch-action 同時放行 pan-x／pan-y，瀏覽器依起手方向決定：
+     橫滑捲小卡列、直滑捲頁面。 */
   .hud-order{
     display:flex; flex-wrap:nowrap; gap:7px; align-items:flex-end; min-width:0;
-    overflow-x:auto; overflow-y:hidden; padding:2px 4px 0; touch-action:pan-x; scrollbar-width:none;
+    overflow-x:auto; overflow-y:hidden; padding:2px 4px 0; scrollbar-width:none;
+    pointer-events:auto; touch-action:pan-x pan-y;
+    -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;
   }
   .hud-order::-webkit-scrollbar{ display:none; }
   .hud-face{
     pointer-events:auto; flex:none; align-self:stretch; padding:0 1px; min-height:0; border-radius:0;
+    touch-action:pan-x pan-y; cursor:grab;
     background:transparent; border:0; box-shadow:none;
     display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:0;
   }
@@ -779,8 +789,9 @@
     .cmd-forecast .cf-notes{ margin-top:4px; font-size:.8rem; color:var(--muted); line-height:1.5; }
     .cmd-forecast .cf-notes b{ color:var(--gold2); }
     body.cmd-open .app{ padding-bottom:212px; }
-    /* 棋盤 HUD：頭像列可橫滑、觸控目標放大（尺寸見 640px 區塊） */
-    .hud-order{ overflow-x:auto; overflow-y:hidden; touch-action:pan-x; scrollbar-width:none; }
+    /* 棋盤 HUD：頭像列可橫滑（慣性滑動，左邊大卡固定）、觸控目標放大（尺寸見 640px 區塊） */
+    .hud-order{ overflow-x:auto; overflow-y:hidden; touch-action:pan-x pan-y; scrollbar-width:none;
+      pointer-events:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
     .hud-order::-webkit-scrollbar{ display:none; }
     .enemy-card{ width:min(164px,46%); top:6px; right:6px; }
     .detail-card{ width:min(360px,94%); max-height:92%; overflow-y:auto; }
@@ -803,7 +814,7 @@
   }
   /* 手機橫向三欄：左棋盤／中人物狀態／右指令直欄，一屏不捲動。
      戰況紀錄橫式不顯示，空出的下方位置讓底部單位列橫跨棋盤與
-     中間欄完整顯示全部小卡（不用橫滑），右欄固定給指令。 */
+     中間欄顯示小卡列（超出寬度可橫滑），右欄固定給指令。 */
   @media (max-height:540px) and (orientation:landscape){
     /* 橫式一屏：把 html/body 釘死在視窗上。直式捲到底再轉橫式時，
        舊捲動位置會被帶過來（標題列被切掉一半、棋盤往上擠、人物卡
@@ -905,7 +916,7 @@
     .cmd-forecast .cf-notes{ margin-top:4px; font-size:.76rem; color:var(--muted); line-height:1.5; }
     .cmd-forecast .cf-notes b{ color:var(--gold2); }
     body.cmd-open .app{ padding-bottom:12px; }
-    /* 底部單位列橫跨棋盤與中間欄（右邊指令欄不碰），全部小卡一排看完 */
+    /* 底部單位列橫跨棋盤與中間欄（右邊指令欄不碰），小卡超出寬度可橫滑 */
     .battle-hud{
       position:fixed; left:0; right:188px; bottom:0; z-index:44;
       gap:8px; padding:6px 8px 5px;
@@ -916,8 +927,13 @@
     .hud-current .hc-sub{ font-size:.72rem; margin:1px 0 4px; }
     .hud-current .hc-bar{ width:76px; height:8px; }
     .hud-current .hc-hp{ font-size:.74rem; margin-top:2px; }
-    .hud-order{ flex-wrap:nowrap; overflow-x:hidden; gap:3px; padding:2px 2px 0; }
-    .hud-face{ flex:1 1 0; min-width:0; padding:0; }
+    /* 橫式小卡列超出寬度時也可手指橫滑（慣性滑動）：卡片只放大填滿、
+       不縮小擠壓，超出部分橫滑查看，左邊大卡固定不動 */
+    .hud-order{ flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; gap:3px; padding:2px 2px 0;
+      touch-action:pan-x pan-y; pointer-events:auto;
+      -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; scrollbar-width:none; }
+    .hud-order::-webkit-scrollbar{ display:none; }
+    .hud-face{ flex:1 0 auto; min-width:0; padding:0; }
     .hud-frame{ width:min(34px,100%); height:auto; aspect-ratio:1; }
     .hud-face .hud-num{ min-width:16px; padding:0 3px 1px; font-size:.6rem; margin-bottom:-6px; }
     .hud-face .tp-dots{ font-size:.38rem; letter-spacing:-2px; white-space:nowrap; }
@@ -16480,8 +16496,16 @@ function renderBattleHud(){
   if (G.phase !== "battle" || G.dialogue || !G.active){
     hud.classList.add("hidden"); card.classList.add("hidden");
     if (wrap) wrap.classList.remove("foe-card-on");
+    hud._hudActiveId = null;   /* 下一場戰鬥小卡列從頭開始 */
     return;
   }
+  /* 小卡列橫滑位置：同一位行動者重繪時保留（innerHTML 重建會把
+     scrollLeft 歸零，滑到後面一點就被彈回開頭）；換人行動時歸零，
+     讓目前行動者（第一張）露出來。 */
+  var prevOrderEl = hud.querySelector(".hud-order");
+  var prevScrollLeft = prevOrderEl ? prevOrderEl.scrollLeft : 0;
+  var keepScroll = hud._hudActiveId === G.active.id && prevScrollLeft > 0;
+  hud._hudActiveId = G.active.id;
   var cur = G.active, cls = classOf(cur), curHidden = isHiddenEnemy(cur);
   var ratio = clamp(cur.hp/cur.maxhp, 0, 1);
   var order = [cur].concat(G.queue.filter(function(u){ return u.alive; }));
@@ -16518,6 +16542,10 @@ function renderBattleHud(){
         '<span class="tp-dots">' + dots + '</span></button>';
     }).join("") + '</div></div>';
   hud.classList.remove("hidden");
+  if (keepScroll){
+    var newOrderEl = hud.querySelector(".hud-order");
+    if (newOrderEl) newOrderEl.scrollLeft = prevScrollLeft;
+  }
   // 敵方資訊卡：點選／鎖定的敵人
   var foe = (G.pendingTarget && G.pendingTarget.team==="enemy") ? G.pendingTarget
           : (G.inspect && G.inspect.team==="enemy" && G.inspect.alive) ? G.inspect : null;
@@ -17899,7 +17927,43 @@ $("actionPanel").addEventListener("click", function(evt){
   else if (act==="cancel") cancelToAction();
   else if (act==="confirm") confirmAction();
 });
+/* 底部小卡列滑動：觸控靠原生橫滑（慣性，見 .hud-order CSS）；
+   桌機補上滑鼠滾輪橫移與按住拖曳。左邊大卡不在捲動容器內，固定不動。
+   拖曳只處理滑鼠，不碰觸控，避免跟原生滑動打架；拖過門檻後放開
+   不觸發點選小卡。 */
+var hudDrag = null, hudSuppressClick = false;
+$("battleHud").addEventListener("wheel", function(evt){
+  var sc = evt.target.closest ? evt.target.closest(".hud-order") : null;
+  if (!sc || sc.scrollWidth <= sc.clientWidth) return;
+  if (Math.abs(evt.deltaY) <= Math.abs(evt.deltaX)) return;   /* 橫向滾輪交給原生 */
+  evt.preventDefault();
+  sc.scrollLeft += evt.deltaY * (evt.deltaMode === 1 ? 16 : 1);
+}, { passive:false });
+$("battleHud").addEventListener("pointerdown", function(evt){
+  if (evt.pointerType !== "mouse" || evt.button !== 0) return;
+  var sc = evt.target.closest ? evt.target.closest(".hud-order") : null;
+  if (!sc || sc.scrollWidth <= sc.clientWidth) return;
+  hudDrag = { sc:sc, x:evt.clientX, left:sc.scrollLeft, moved:false };
+});
+window.addEventListener("pointermove", function(evt){
+  if (!hudDrag) return;
+  var dx = evt.clientX - hudDrag.x;
+  if (Math.abs(dx) > 4) hudDrag.moved = true;
+  if (hudDrag.moved){
+    hudDrag.sc.scrollLeft = hudDrag.left - dx;
+    evt.preventDefault();
+  }
+});
+window.addEventListener("pointerup", function(){
+  if (hudDrag && hudDrag.moved){
+    hudSuppressClick = true;
+    setTimeout(function(){ hudSuppressClick = false; }, 120);
+  }
+  hudDrag = null;
+});
+$("battleHud").addEventListener("dragstart", function(evt){ evt.preventDefault(); });
 $("battleHud").addEventListener("click", function(evt){
+  if (hudSuppressClick){ hudSuppressClick = false; return; }   /* 剛拖曳完，不算點選 */
   var btn = evt.target.closest("[data-inspect]");
   if (!btn) return;
   var u = G.units.filter(function(x){ return x.id===btn.getAttribute("data-inspect"); })[0];

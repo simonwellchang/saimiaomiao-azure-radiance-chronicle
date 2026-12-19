@@ -3753,7 +3753,8 @@ function roundRect(g,x,y,w,h,r){
 /* ================= pixelfx 特效程式碼（MIT，見「我的概念」隱藏面板授權聲明） =================
    以下 PIXELFX_CORE／PIXELFX_FX 來自 patch-gg/pixelfx 的 src/core 與選用
    技能特效檔案（去除 import/export 改同檔作用域；不含 Patch Pixel 字體、
-   不含灰色假人 actor）。只供 29 個技能特效使用，天氣特效維持原本。 */
+   不含灰色假人 actor）。供 29 個技能特效與下雪天氣（weather/snow）
+   使用；晴／雨／霧／落葉天氣維持遊戲原本的樣子。 */
 var PIXELFX_FX = {};
 var PIXELFX_CORE = (function(){
 
@@ -12862,10 +12863,267 @@ const seed = (o) => o.seed;
 return { meta:meta, create:(typeof create!=="undefined"?create:undefined), draw:(typeof draw!=="undefined"?draw:undefined), drawBack:(typeof drawBack!=="undefined"?drawBack:undefined) };
 })();
 })();
-/* ================= pixelfx 技能特效（只用於 29 個技能，天氣維持原本） =================
+/* ---- pixelfx fx/weather（只取 snow：下雪天氣視覺；晴／雨／霧／落葉維持原本） ---- */
+(function(){
+var { TAU, WHITE, clamp, fit, mix, rand, smooth, wrap } = PIXELFX_CORE;
+/* src/fx/weather/_lib.js（只取 snow 用到的 clip／pass／trips 輔助，其餘天氣輔助不打包） */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+/** The canvas in local coordinates: x0 <= x < x1, y0 <= y < y1. */
+function box(meta) {
+  const [W, H] = meta.size, [OX, OY] = meta.origin;
+  return { x0: -OX, y0: -OY, x1: W - OX, y1: H - OY, w: W, h: H };
+}
+
+/**
+ * A painter that draws only inside the effect's canvas: the same API, with color, blends and light outside it
+ * dropped. Exact under the painter's flip and rotation.
+ */
+function clip(p, meta) {
+  const B = box(meta), q = Object.create(p);
+  let ok;
+  if (p.sn === 0) {
+    const a = p.toX(B.x0, 0), b = p.toX(B.x1, 0), sx0 = Math.round(Math.min(a, b)), sx1 = Math.round(Math.max(a, b));
+    const sy0 = Math.round(p.toY(0, B.y0)), sy1 = Math.round(p.toY(0, B.y1));
+    ok = (sx, sy) => sx >= sx0 && sx < sx1 && sy >= sy0 && sy < sy1;
+  } else
+    ok = (sx, sy) => {
+      const lx = p.fromX(sx + 0.5, sy + 0.5), ly = p.fromY(sx + 0.5, sy + 0.5);
+      return lx >= B.x0 && lx < B.x1 && ly >= B.y0 && ly < B.y1;
+    };
+  q.put = (sx, sy, c, a) => ok(sx, sy) && p.put(sx, sy, c, a);
+  q.add = (sx, sy, c, k) => ok(sx, sy) && p.add(sx, sy, c, k);
+  q.blendPx = (sx, sy, c, a) => ok(sx, sy) && p.blendPx(sx, sy, c, a);
+  q.glow = (x, y, r, c, k) => glow(q, B, x, y, r, c, k);
+  return q;
+}
+
+// the painter's glow, with its box cut to the canvas first (big soft lights stay cheap)
+function glow(q, B, x, y, r, c, k) {
+  if (r < 1 || k <= 0.004) return;
+  const x0 = Math.max(B.x0, Math.floor(x - r)), x1 = Math.min(B.x1 - 1, Math.ceil(x + r));
+  const y0 = Math.max(B.y0, Math.floor(y - r)), y1 = Math.min(B.y1 - 1, Math.ceil(y + r));
+  for (let py = y0; py <= y1; py++) {
+    const dy = (py + 0.5 - y) / r;
+    for (let px = x0; px <= x1; px++) {
+      const dx = (px + 0.5 - x) / r, d = dx * dx + dy * dy;
+      if (d >= 1) continue;
+      const f = 1 - Math.sqrt(d);
+      q.light(px, py, c, f * f * k);
+    }
+  }
+}
+
+const OUT = { c: 0, a: 1, b: 0, l: 0, k: 0 };
+/**
+ * A per-pixel shader over the canvas rows y0..y1 (local, clipped to the canvas), much faster than p.shade for
+ * whole-sky passes. fn(x, y, out) sets out.c (color) with out.a (alpha: dithered, or truly blended when out.b
+ * is 1), and out.l / out.k (light color and amount). x, y are pixel centers. Falls back to p.shade when rotated.
+ */
+function pass(p, meta, y0, y1, fn) {
+  const B = box(meta), o = OUT;
+  y0 = Math.max(B.y0, Math.floor(y0));
+  y1 = Math.min(B.y1 - 1, Math.ceil(y1));
+  if (y0 > y1) return;
+  if (p.sn !== 0) {
+    const q = clip(p, meta);
+    for (let y = y0; y <= y1; y++)
+      for (let x = B.x0; x < B.x1; x++) {
+        o.c = 0; o.a = 1; o.b = 0; o.l = 0; o.k = 0;
+        fn(x + 0.5, y + 0.5, o);
+        if (o.c) o.b ? q.blend(x, y, o.c, o.a) : q.dot(x, y, o.c, o.a);
+        if (o.k > 0) q.light(x, y, o.l || o.c, o.k);
+      }
+    return;
+  }
+  const C = p.C, L = p.L, W = p.w, fade = p.fade, lk = p.lightK * fade, fx = p.fx, tx = p.tx;
+  for (let y = y0; y <= y1; y++) {
+    const sy = Math.floor(p.ty + y + 0.5), ry = sy - p.oy;
+    if (ry < 0 || ry >= p.h) continue;
+    const row = ry * W, by = (sy & 3) << 2;
+    let sxf = tx + (B.x0 + 0.5) * fx;
+    for (let x = B.x0; x < B.x1; x++, sxf += fx) {
+      const sx = Math.floor(sxf), rx = sx - p.ox;
+      if (rx < 0 || rx >= W) continue;
+      o.c = 0; o.a = 1; o.b = 0; o.l = 0; o.k = 0;
+      fn(x + 0.5, y + 0.5, o);
+      const i = row + rx;
+      if (o.c) {
+        const a = o.a * fade;
+        if (o.b) {
+          if (a > 0.004) {
+            const d = C[i], da = (d >>> 24) / 255, oa = a + da * (1 - a), k = a / oa, j = 1 - k, c = o.c;
+            const r = ((c & 255) * k + (d & 255) * j) & 255, g = (((c >>> 8) & 255) * k + ((d >>> 8) & 255) * j) & 255;
+            const b = (((c >>> 16) & 255) * k + ((d >>> 16) & 255) * j) & 255;
+            C[i] = (((oa * 255) & 255) << 24) | (b << 16) | (g << 8) | r;
+          }
+        } else if (a >= 1 || a > BAYER[by | (sx & 3)]) C[i] = o.c;
+      }
+      if (o.k > 0) {
+        const k = o.k * lk;
+        if (k > 0.004) {
+          const c = o.l || o.c, d = L[i];
+          const r = Math.min(255, (d & 255) + (c & 255) * k) | 0, g = Math.min(255, ((d >>> 8) & 255) + ((c >>> 8) & 255) * k) | 0;
+          const b = Math.min(255, ((d >>> 16) & 255) + ((c >>> 16) & 255) * k) | 0;
+          L[i] = (255 << 24) | (b << 16) | (g << 8) | r;
+        }
+      }
+    }
+  }
+}
+/**
+ * Falling particles for a loop of D seconds: n slots, each falling m times a loop (m whole, from m0 to m1), each
+ * fall somewhere new. fn(u, k, m, i): u 0..1 through the current fall, k its number (wrap(k, m) names it: use
+ * rand(seed, i, wrap(k, m), ...) for its own randoms, the same every loop), m, the slot i. A fall lasts D / m s.
+ */
+function trips(t, D, n, seed, m0, m1, fn) {
+  for (let i = 0; i < n; i++) {
+    const m = m0 + Math.floor(rand(seed, i, 72) * (m1 - m0 + 1)), s = (t / D) * m + rand(seed, i, 71), k = Math.floor(s);
+    fn(s - k, k, m, i);
+  }
+}
+
+PIXELFX_FX["weather/snow"] = (function(){
+/* src/fx/weather/snow.js */
+// The snow recipe (depth layers falling at their own speeds with a sway, a gusty wind, flakes that settle on a
+// drift for a while) is adapted from Sprite Fusion's open-source snow (https://www.spritefusion.com/pixel-art-vfx/snow),
+// MIT License, Copyright (c) 2026 Hugo Duprez.
+
+const meta = {
+  name: "Snow",
+  desc: "Snow at three depths in a gusty breeze: far specks, drifting flakes, big near crystals that spin and glow; they settle on a sparkling drift and melt away.",
+  tags: ["weather", "snow", "winter", "cold", "ambient", "loop"],
+  size: [320, 180],
+  origin: [160, 170],
+  duration: 12,
+  loop: true,
+  fps: 30,
+  bg: "sky",
+  options: {
+    palette: ["#0c1020", "#161d36", "#24304f", "#3a4a72", "#5f74a3", "#93abd6", "#cfe0fa", "#ffffff"],
+    seed: 6,
+  },
+};
+
+const D = 12;
+// the drift's top edge, and the gusts: a sway of the whole snowfall, periodic so the loop closes
+const bank = (x) => -3 + 1.6 * Math.sin(x * 0.045 + 1.3) + 1.1 * Math.sin(x * 0.12 + 0.4) + 0.6 * Math.sin(x * 0.31 + 2);
+const gust = (t) => 10 * Math.sin((TAU * t) / D + 0.6) + 4 * Math.sin((TAU * 2 * t) / D + 2.1);
+// far to near: how many, falls a loop, share of a fall spent in the air (the rest lying on the drift), sway, wind
+const LAYERS = [
+  { n: 230, m: [1, 2], air: 1, sway: [1, 3], wind: 3, gust: 0.4 },
+  { n: 140, m: [2, 3], air: 0.8, sway: [3, 7], wind: 6, gust: 0.7 },
+  { n: 24, m: [2, 3], air: 0.74, sway: [8, 15], wind: 9, gust: 1 },
+];
+
+function drawBack(p, t, o) {
+  const q = clip(p, meta), S = o.seed, C = fit(o.palette, 8);
+  // a cold haze, thicker low down, so the sky's stars don't read as snow
+  // （遊戲端效能調整：haze 是靜態垂直漸層，逐像素 pass 每幀重算太貴，
+  //   改由 drawSnowWeather 以等效漸層畫在雪花之下，傳 skipHaze 跳過；
+  //   雪花三層與雪堆照原碼不變。）
+  if (!o.skipHaze) {
+    const haze = mix(C[1], C[2], 0.4);
+    pass(p, meta, -170, 9, (x, y, out) => {
+      out.c = haze;
+      out.a = 0.26 + 0.22 * smooth(-170, 0, y);
+      out.b = 1;
+    });
+  }
+  layer(q, t, S, C, 0);
+  drift(q, t, S, C);
+  layer(q, t, S, C, 1);
+}
+
+function draw(p, t, o) {
+  const q = clip(p, meta), S = o.seed, C = fit(o.palette, 8);
+  layer(q, t, S, C, 2);
+}
+
+function layer(q, t, S, C, L) {
+  const Ly = LAYERS[L], sd = S * 13 + L;
+  trips(t, D, Ly.n, sd, Ly.m[0], Ly.m[1], (u, k, m, i) => {
+    const j = wrap(k, m), dur = D / m, R = (n) => rand(sd, i, j, n);
+    const tf = dur * Ly.air, age = Math.min(u * dur, tf), sw = Ly.sway[0] + R(3) * (Ly.sway[1] - Ly.sway[0]), f = 0.25 + R(4) * 0.35, ph = R(5) * TAU;
+    const xAt = (a) => -175 + R(2) * 350 + Ly.wind * a + (gust(t - u * dur + a) - gust(t - u * dur)) * Ly.gust + sw * Math.sin(TAU * f * a + ph);
+    const x = xAt(age), xl = xAt(tf), y0 = -176, y1 = L ? bank(xl) - 0.5 : -110 + R(1) * 106;
+    const y = y0 + (y1 - y0) * (age / tf), rest = u * dur - tf;
+    if (L === 0) {
+      // far: a speck, thinning out before it's gone
+      const a = Math.min(1, (1 - u) * 6);
+      q.dot(x, y, R(6) < 0.5 ? C[4] : C[5], a);
+      return;
+    }
+    const fade = rest > 0 ? 1 - rest / (dur - tf) : 1;
+    if (L === 1) {
+      // a drifting flake: a point with a smaller one beside it, a plus when it's big
+      const big = R(6) < 0.3;
+      if (rest > 0) return void q.dot(xl, y1, C[7], fade * 0.9);
+      q.px(x, y, big ? WHITE : C[7]);
+      if (big) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) q.px(x + dx, y + dy, C[5]);
+      else (q.px(x + 1, y, C[6]), q.px(x, y + 1, C[6]), q.px(x + 1, y + 1, C[5]));
+      return;
+    }
+    // a near crystal: six arms with side branches, spinning, a white heart, a cold glow; it lies down on the drift
+    const r = R(6) < 0.4 ? 3 : R(6) < 0.8 ? 4 : 5, spin = 1.5 + R(7) * 2.5;
+    if (rest > 0) {
+      q.dot(xl - 1, y1, C[6], fade);
+      q.dot(xl, y1, WHITE, fade);
+      q.dot(xl + 1, y1, C[6], fade);
+      q.glow(xl, y1, 5, C[5], 0.25 * fade);
+      return;
+    }
+    crystal(q, x, y, r, Math.floor(age * spin + R(8) * 2) % 2, C);
+  });
+}
+
+// a near crystal, kept crisp: long arms on one set of four directions, short ones on the other, nubs near the
+// tips; turning means trading which set is long. Plates are a ring round a bright heart.
+const AXIS = [[1, 0], [-1, 0], [0, 1], [0, -1]], DIAG = [[1, 1], [-1, -1], [1, -1], [-1, 1]];
+function crystal(q, x, y, r, turn, C) {
+  const X = Math.round(x), Y = Math.round(y), long = turn ? DIAG : AXIS, short = turn ? AXIS : DIAG, R = turn ? r - 1 : r;
+  // long arms with a white-blue tip; nubs only where they can't touch the next arm, so the gaps stay open
+  for (const [dx, dy] of long) {
+    for (let d = 1; d <= R; d++) q.px(X + dx * d, Y + dy * d, d === R ? WHITE : C[6]);
+    const nubs = turn ? (R >= 3 ? [R - 1] : []) : R >= 5 ? [R - 1, R - 2] : R >= 4 ? [R - 1] : [];
+    for (const n of nubs) {
+      const ox = turn ? dx : dy, oy = turn ? -dy : -dx;
+      q.px(X + dx * n + (turn ? 0 : ox), Y + dy * n + (turn ? oy : oy), C[4]);
+      q.px(X + dx * n + (turn ? -dx : -ox) + (turn ? dx : 0), Y + dy * n + (turn ? dy * 0 : -oy), C[4]);
+    }
+  }
+  for (const [dx, dy] of short) for (let d = 1; d <= (turn ? 1 : Math.max(1, Math.floor(R / 2))); d++) q.px(X + dx * d, Y + dy * d, d === 1 ? C[6] : C[5]);
+  q.px(X, Y, WHITE);
+  // a faint halo, wide enough not to fill the gaps between the arms
+  q.glow(X + 0.5, Y + 0.5, r * 2.5 + 5, C[5], 0.13);
+  q.light(X, Y, C[6], 0.4);
+}
+
+// the drift on the floor: a lumpy bank with a white crest, blue shade below, and glints that twinkle
+function drift(q, t, S, C) {
+  pass(q, meta, -7, 9, (x, y, out) => {
+    const top = bank(x), d = y - top;
+    if (d < 0) return;
+    out.c = d < 1 ? WHITE : d < 2 ? C[7] : d < 3.5 ? C[6] : d < 6 ? C[5] : C[4];
+    if (d < 1) (out.l = C[6]), (out.k = 0.12);
+  });
+  for (let i = 0; i < 18; i++) {
+    const x = -156 + rand(S, i, 81) * 312, c = 1 + Math.floor(rand(S, i, 82) * 3), tw = Math.sin((TAU * c * t) / D + rand(S, i, 83) * TAU);
+    if (tw < 0.55) continue;
+    const y = Math.ceil(bank(x)) + Math.floor(rand(S, i, 84) * 3), k = (tw - 0.55) / 0.45;
+    q.px(x, y, WHITE);
+    if (k > 0.5) for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1]]) q.px(x + dx, y + dy, C[6]);
+    q.glow(x + 0.5, y + 0.5, 6, C[6], 0.35 * k);
+  }
+}
+
+return { meta:meta, create:(typeof create!=="undefined"?create:undefined), draw:(typeof draw!=="undefined"?draw:undefined), drawBack:(typeof drawBack!=="undefined"?drawBack:undefined) };
+})();
+})();
+/* ================= pixelfx 技能特效（29 個技能＋下雪天氣，其他天氣維持原本） =================
    特效程式碼來自 patch-gg/pixelfx（MIT，授權聲明寫在「我的概念」隱藏面板）：
    上方 PIXELFX_CORE 與 PIXELFX_FX 是其 src/core（不含 Patch Pixel 字體的
-   font.js，Painter 的文字方法已移除）與選用的技能特效檔案，僅去除
+   font.js，Painter 的文字方法已移除）與選用的技能特效檔案（另含下雪
+   天氣 weather/snow，見 drawSnowWeather），僅去除
    import/export 改為同檔作用域。畫在角色身上的特效（治療／祝福／光環／
    詛咒／疾風）傳入遊戲自己的 Q 版角色剪影（pfxActorFor 由角色圖算出），
    不用 pixelfx 的灰色假人。每個技能 palette 不同（SKILL_PFX）。
@@ -13816,6 +14074,61 @@ function drawForegroundBokeh(t){
     }
   }
 }
+/* 下雪天氣視覺：pixelfx weather/snow（320×180、12 秒 loop）以 2×2 鋪滿
+   960×640 戰場畫面，濃度 45%（雪花看得見、不蓋住人物，星形雪晶不
+   太密）；每塊 tile 用不同 seed 並錯開相位，圖案不重複。tile frame
+   只做 162 高，來源圖底部 18px 的雪堆（drift）與落在雪堆上的雪花
+   直接裁掉不畫（地面積雪仍由格面 snowTop 表現）。snow 的冷霧 haze
+   是靜態垂直漸層（色 mix(palette[1],palette[2],.4)=rgb(28,37,64)、
+   alpha .26→.478），逐像素 pass 每幀重算太貴，改在這裡以等效漸層
+   畫在雪花之下（alpha 已乘 45%），雪花本身照原碼。只換下雪：晴／
+   雨／霧／落葉維持原本；下雪戰鬥效果（全員移動 −1）與天氣隨機規則
+   不變。tile 各以 30fps 更新並錯開渲染時間，時間走 ambClock，減少
+   動態效果時跟著放慢。 */
+var snowPfxTiles = null, snowHazeGrads = null;
+function drawSnowWeather(at){
+  if (!snowPfxTiles){
+    snowPfxTiles = [];
+    for (var i=0;i<4;i++){
+      var cv = document.createElement("canvas"); cv.width = 320; cv.height = 162;
+      var g = cv.getContext("2d");
+      var tile = { cv:cv, g:g, img:g.createImageData(320,162),
+        frame:PIXELFX_CORE.createFrame(320,162,-160,-170),
+        inst:pfxCreate("weather/snow", { seed:6 + i*17, skipHaze:true }),
+        lastAt:at - i*8, rendered:false };
+      if (tile.inst) tile.inst.update(i * 2.9);   // 四塊錯開相位，避免雪勢同步
+      snowPfxTiles.push(tile);
+    }
+    snowHazeGrads = [0,320].map(function(y0){
+      var gr = ctx.createLinearGradient(0,y0,0,y0+320);
+      gr.addColorStop(0,   "rgba(28,37,64,.117)");
+      gr.addColorStop(.25, "rgba(28,37,64,.132)");
+      gr.addColorStop(.5,  "rgba(28,37,64,.167)");
+      gr.addColorStop(.75, "rgba(28,37,64,.201)");
+      gr.addColorStop(1,   "rgba(28,37,64,.215)");
+      return gr;
+    });
+  }
+  snowPfxTiles.forEach(function(tile){
+    if (!tile.inst) return;
+    if (tile.rendered && at - tile.lastAt < 33) return;
+    var dt = tile.rendered ? Math.min(.25, (at - tile.lastAt) / 1000) : 0;
+    tile.lastAt = at; tile.rendered = true;
+    tile.inst.update(dt);
+    PIXELFX_CORE.clearFrame(tile.frame);
+    tile.inst.draw(tile.frame);
+    PIXELFX_CORE.composite(tile.frame, tile.img.data, null, 1);
+    tile.g.putImageData(tile.img, 0, 0);
+  });
+  ctx.fillStyle = snowHazeGrads[0]; ctx.fillRect(0,0,960,320);
+  ctx.fillStyle = snowHazeGrads[1]; ctx.fillRect(0,320,960,320);
+  ctx.save();
+  ctx.globalAlpha = .45;
+  ctx.imageSmoothingEnabled = false;
+  for (var ty=0;ty<2;ty++) for (var tx=0;tx<2;tx++)
+    ctx.drawImage(snowPfxTiles[ty*2+tx].cv, tx*480, ty*320, 480, 320);
+  ctx.restore();
+}
 /* 天氣畫面效果（螢幕座標、輕量、不擋格子與人物）：
    雨絲／雪花／霧帶／晴光與整體色調。 */
 function drawWeather(t){
@@ -13848,14 +14161,7 @@ function drawWeather(t){
     }
     ctx.stroke();
   } else if (w === "snow"){
-    for (var j=0;j<90;j++){
-      var sx = ((hash2(j,401)*1040 - at*.04) % 1040 + 1040) % 1040 - 40
-        + Math.sin(at*.0016 + j*1.7)*16;
-      var sy = ((hash2(j,409)*700 + at*.115*(0.7+hash2(j,419)*.6)) % 700 + 700) % 700 - 30;
-      var sr = 1.9 + hash2(j,421)*3;
-      ctx.fillStyle = "rgba(244,248,252,"+(.65+hash2(j,431)*.35)+")";
-      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 6.29); ctx.fill();
-    }
+    drawSnowWeather(at);
   } else if (w === "fog"){
     var densA = G.fogDensity==="thick" ? .115 : G.fogDensity==="thin" ? .085 : .045;
     for (var f=0; f<6; f++){
@@ -16812,7 +17118,7 @@ function conceptHtml(){
       '<h4>音樂</h4>' +
       '<p>軍團行進曲的氛圍，參考舒伯特《軍隊行進曲》的風格原創合成（不抄旋律），<b>標題與每一章各一首不同的曲子</b>：標題輕版、第一章明亮、第二章小調沉穩、第三章盛大。音效與音樂分開調整。</p>' +
       '<h4>像素特效（pixelfx）</h4>' +
-      '<p>29 個技能的特效使用 <b>patch-gg/pixelfx</b>（https://github.com/patch-gg/pixelfx，MIT 授權，程式碼與特效皆可使用、商用包含，保留版權與授權聲明如下）。每招 palette 不同：劍士連環斬 melee/double-slash、破軍斬 melee/heavy-cleave、劍氣 arcane/arcane-beam；槍兵貫穿突刺 melee/thrust、龍牙突 melee/claw-swipe、橫掃槍 melee/spear-sweep；斧戰士旋風斬 melee/spin-slash、崩山斧 melee/hammer-smash、血怒斬 shadow/life-steal；弓箭手狙擊／箭雨／致命一箭 projectiles/arrow（命中 impacts/crit-hit，箭雨濺射 explosions/small-explosion）；法師火球術 fire/fireball＋explosions/small-explosion、冰錐術 ice/ice-lance＋ice/frost-nova、雷霆 lightning/chain-lightning；僧侶群體治癒 holy/heal-aoe＋holy/heal、聖光治癒 holy/blessing、神聖新星 holy/halo；重劍士裂地斬 impacts/ground-slam、震地波 nature/earth-spike、獸王咆哮 explosions/dirt-explosion；弩手貫穿弩箭／爆裂弩箭／狙殺弩 projectiles/arrow（爆裂命中 small-explosion、其餘 crit-hit）；盜賊影襲 melee/dagger-flurry、割喉 shadow/curse、疾風步 status/haste；沃爾夫黑鐵旋風斬 shadow/black-hole＋shadow/dark-explosion、黑鐵軍魂 holy/heal 暗紅 palette。只用技能特效，天氣（霧、雨、雪、落葉、螢火蟲、晴天光束）維持遊戲原本的樣子。Patch Pixel 字體不在 MIT 授權內、沒有打包進遊戲；畫在角色身上的特效用遊戲自己的 Q 版角色剪影，不用 pixelfx 的灰色假人。</p>' +
+      '<p>29 個技能的特效使用 <b>patch-gg/pixelfx</b>（https://github.com/patch-gg/pixelfx，MIT 授權，程式碼與特效皆可使用、商用包含，保留版權與授權聲明如下）。每招 palette 不同：劍士連環斬 melee/double-slash、破軍斬 melee/heavy-cleave、劍氣 arcane/arcane-beam；槍兵貫穿突刺 melee/thrust、龍牙突 melee/claw-swipe、橫掃槍 melee/spear-sweep；斧戰士旋風斬 melee/spin-slash、崩山斧 melee/hammer-smash、血怒斬 shadow/life-steal；弓箭手狙擊／箭雨／致命一箭 projectiles/arrow（命中 impacts/crit-hit，箭雨濺射 explosions/small-explosion）；法師火球術 fire/fireball＋explosions/small-explosion、冰錐術 ice/ice-lance＋ice/frost-nova、雷霆 lightning/chain-lightning；僧侶群體治癒 holy/heal-aoe＋holy/heal、聖光治癒 holy/blessing、神聖新星 holy/halo；重劍士裂地斬 impacts/ground-slam、震地波 nature/earth-spike、獸王咆哮 explosions/dirt-explosion；弩手貫穿弩箭／爆裂弩箭／狙殺弩 projectiles/arrow（爆裂命中 small-explosion、其餘 crit-hit）；盜賊影襲 melee/dagger-flurry、割喉 shadow/curse、疾風步 status/haste；沃爾夫黑鐵旋風斬 shadow/black-hole＋shadow/dark-explosion、黑鐵軍魂 holy/heal 暗紅 palette。技能特效之外，下雪天氣也使用 weather/snow（2×2 鋪滿戰場、裁掉底部雪堆、濃度 45%）；其他天氣（晴、雨、霧、落葉）維持遊戲原本的樣子。Patch Pixel 字體不在 MIT 授權內、沒有打包進遊戲；畫在角色身上的特效用遊戲自己的 Q 版角色剪影，不用 pixelfx 的灰色假人。</p>' +
       '<p>MIT License — Copyright (c) 2026 Patch; Copyright (c) 2026 Hugo Duprez. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.（src/core/sim.js 與部分特效改編自 Hugo Duprez 的 Sprite Fusion 像素特效，MIT；fire／status 類別輔助程式的火焰與圖示配方亦改編自其作品，MIT。）</p>' +
       '<div class="concept-close-row"><button type="button" class="big-btn ghost" data-concept-close>關閉</button></div>' +
     '</div></div>';

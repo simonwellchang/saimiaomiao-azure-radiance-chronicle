@@ -119,7 +119,7 @@
     background:linear-gradient(180deg,#b84a42 0%,#93322e 55%,#6e2222 100%);
   }
   .hud-portrait{ width:82px; height:82px; }
-  .hud-frame{ width:48px; height:48px; border-width:2px; }
+  .hud-frame{ display:block; width:48px; height:48px; border-width:2px; }
   .hud-portrait canvas,.hud-frame canvas{
     position:absolute; inset:0; width:100%; height:100%; display:block; image-rendering:pixelated;
   }
@@ -130,19 +130,19 @@
   .hud-current .hc-bar.low i{ background:linear-gradient(90deg,#e05252,#f2994a); }
   .hud-current .hc-hp{ font-size:.82rem; color:var(--muted); margin-top:4px; white-space:nowrap; }
   .hud-current .hc-hp b{ color:#fff; font-size:.95rem; }
-  .hud-order-wrap{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .hud-order-wrap{ flex:1; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; }
   .hud-order{
     display:flex; flex-wrap:nowrap; gap:7px; align-items:flex-end; min-width:0;
     overflow-x:auto; overflow-y:hidden; padding:2px 4px 0; touch-action:pan-x; scrollbar-width:none;
   }
   .hud-order::-webkit-scrollbar{ display:none; }
   .hud-face{
-    pointer-events:auto; flex:none; padding:0 1px; min-height:0; border-radius:0;
+    pointer-events:auto; flex:none; align-self:stretch; padding:0 1px; min-height:0; border-radius:0;
     background:transparent; border:0; box-shadow:none;
-    display:flex; flex-direction:column; align-items:center; gap:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:0;
   }
   .hud-face .hud-num{
-    position:relative; z-index:3; margin-bottom:-7px; min-width:24px; padding:1px 7px 2px;
+    position:relative; z-index:3; flex:none; display:block; margin-bottom:-7px; min-width:24px; padding:1px 7px 2px;
     font-size:.72rem; font-weight:900; line-height:1.25; color:#fff; text-align:center;
     background:#2a5391; clip-path:polygon(18% 0,82% 0,100% 50%,82% 100%,18% 100%,0 50%);
     text-shadow:0 1px 2px rgba(0,0,0,.6);
@@ -153,14 +153,7 @@
     border-color:#f4dc9f;
     box-shadow:0 0 0 2px #f4dc9f, 0 0 16px rgba(244,220,159,.75), inset 0 0 0 1px rgba(0,0,0,.55);
   }
-  .hud-face .tp-dots{ font-size:.6rem; letter-spacing:2px; color:#f2c94c; line-height:1.6; text-shadow:0 1px 3px rgba(0,0,0,.8); }
-  .hud-order-line{ display:flex; align-items:center; gap:8px; color:var(--gold2); }
-  .hud-order-line .hud-line{ flex:1; height:1px; background:linear-gradient(90deg,transparent,rgba(240,217,164,.75),transparent); }
-  .hud-order-line .hud-line-label{ font-size:.68rem; font-weight:700; letter-spacing:.34em; text-indent:.34em; white-space:nowrap; }
-  .hud-order-line .hud-lr{
-    flex:none; font-size:.66rem; font-weight:900; letter-spacing:.08em; line-height:1.5;
-    padding:0 6px; border:1px solid rgba(240,217,164,.7); background:rgba(14,12,18,.85);
-  }
+  .hud-face .tp-dots{ flex:none; display:block; height:1.6em; font-size:.6rem; letter-spacing:2px; color:#f2c94c; line-height:1.6; text-shadow:0 1px 3px rgba(0,0,0,.8); }
   /* 霧中敵人：問號霧影佔位，不露臉、不露職業 */
   .hud-portrait.fog,.hud-face.fog .hud-frame{
     background:radial-gradient(circle at 50% 72%, rgba(205,216,224,.55) 0%, rgba(120,134,144,.6) 55%, #2c3438 100%);
@@ -292,9 +285,6 @@
     .hud-frame .fog-mark{ font-size:1.05rem; }
     .hud-face .hud-num{ min-width:20px; padding:0 5px 1px; font-size:.64rem; margin-bottom:-6px; }
     .hud-face .tp-dots{ font-size:.5rem; letter-spacing:1px; }
-    .hud-order-line{ gap:6px; }
-    .hud-order-line .hud-line-label{ font-size:.6rem; }
-    .hud-order-line .hud-lr{ font-size:.6rem; padding:0 4px; }
     .cmd-menu.dock-left:not(.mode-forecast) .cmd-title,
     .cmd-menu.dock-right:not(.mode-forecast) .cmd-title{ display:none; }
     .cmd-menu.dock-left:not(.mode-forecast) .cmd-item,
@@ -811,10 +801,9 @@
       background:linear-gradient(180deg, rgba(33,26,18,0), rgba(33,26,18,.98) 34%);
     }
   }
-  /* 手機橫向三欄：左棋盤／中人物狀態＋戰況／右指令直欄，一屏不捲動。
-     舊版棋盤只吃高度、人物卡掉到棋盤下方，棋盤與指令之間空一大塊黑；
-     現在中間欄就是人物狀態卡（頭像／職業／HP／TP／能力／技能），
-     下方接戰況紀錄，右欄固定給指令，版面填滿不留空黑。 */
+  /* 手機橫向三欄：左棋盤／中人物狀態／右指令直欄，一屏不捲動。
+     戰況紀錄橫式不顯示，空出的下方位置讓底部單位列橫跨棋盤與
+     中間欄完整顯示全部小卡（不用橫滑），右欄固定給指令。 */
   @media (max-height:540px) and (orientation:landscape){
     /* 橫式一屏：把 html/body 釘死在視窗上。直式捲到底再轉橫式時，
        舊捲動位置會被帶過來（標題列被切掉一半、棋盤往上擠、人物卡
@@ -857,13 +846,13 @@
       font-size:.92rem; background:rgba(14,12,18,.52); opacity:.78;
     }
     .cam-btns button:active{ opacity:1; }
-    /* 中間欄：人物狀態卡在上、戰況紀錄填滿下方 */
+    /* 中間欄：人物狀態卡完整顯示；戰況紀錄不顯示，下方留給底部單位列 */
     .side{
-      padding:0; display:flex; flex-direction:column; gap:8px;
+      padding:0 0 78px; display:flex; flex-direction:column; gap:8px;
       min-width:0; min-height:0; overflow:hidden;
     }
-    .panel-order,.panel-counter,.panel-action{ display:none; }
-    #unitPanel{ flex:none; max-height:80%; padding:8px 10px; border-radius:12px; overflow-y:auto; }
+    .panel-order,.panel-counter,.panel-action,.panel-log{ display:none; }
+    #unitPanel{ flex:1 1 auto; min-height:0; padding:8px 10px; border-radius:12px; overflow-y:auto; }
     #unitPanel h3{ display:none; }
     #unitPanel .unit-head{ gap:8px; }
     #unitPanel .portrait, #unitPanel .fog-portrait{ width:46px; height:46px; border-radius:9px; }
@@ -882,12 +871,6 @@
     #unitPanel .stat .v{ font-size:.9rem; line-height:1.25; }
     #unitPanel .skill-box{ margin-top:7px; padding:6px 8px; font-size:.78rem; line-height:1.45; border-radius:9px; }
     #unitPanel .prompt{ font-size:.84rem; line-height:1.5; margin-bottom:4px; }
-    .side .panel:last-child{
-      flex:1; min-height:0; display:flex; flex-direction:column;
-      padding:8px 10px; border-radius:12px;
-    }
-    .side .panel:last-child h3{ margin-bottom:5px; }
-    .side .log{ flex:1; min-height:0; max-height:none; font-size:.78rem; }
     footer.game-credit{ display:none; }
     #cmdMenu{
       position:fixed !important; left:auto !important; right:6px !important;
@@ -922,19 +905,22 @@
     .cmd-forecast .cf-notes{ margin-top:4px; font-size:.76rem; color:var(--muted); line-height:1.5; }
     .cmd-forecast .cf-notes b{ color:var(--gold2); }
     body.cmd-open .app{ padding-bottom:12px; }
-    .battle-hud{ gap:8px; padding:6px 8px 5px; }
+    /* 底部單位列橫跨棋盤與中間欄（右邊指令欄不碰），全部小卡一排看完 */
+    .battle-hud{
+      position:fixed; left:0; right:188px; bottom:0; z-index:44;
+      gap:8px; padding:6px 8px 5px;
+    }
     .hud-current{ padding:4px 10px 4px 4px; gap:8px; }
     .hud-portrait{ width:48px; height:48px; border-width:2px; }
               .hud-current .hc-name{ font-size:.9rem; }
     .hud-current .hc-sub{ font-size:.72rem; margin:1px 0 4px; }
     .hud-current .hc-bar{ width:76px; height:8px; }
     .hud-current .hc-hp{ font-size:.74rem; margin-top:2px; }
-    .hud-frame{ width:34px; height:34px; }
-    .hud-face .hud-num{ min-width:20px; padding:0 5px 1px; font-size:.64rem; margin-bottom:-6px; }
-    .hud-face .tp-dots{ font-size:.5rem; letter-spacing:1px; }
-    .hud-order-line .hud-line-label{ font-size:.6rem; }
-    .hud-order{ flex-wrap:nowrap; overflow-x:auto; touch-action:pan-x; scrollbar-width:none; }
-    .hud-order::-webkit-scrollbar{ display:none; }
+    .hud-order{ flex-wrap:nowrap; overflow-x:hidden; gap:3px; padding:2px 2px 0; }
+    .hud-face{ flex:1 1 0; min-width:0; padding:0; }
+    .hud-frame{ width:min(34px,100%); height:auto; aspect-ratio:1; }
+    .hud-face .hud-num{ min-width:16px; padding:0 3px 1px; font-size:.6rem; margin-bottom:-6px; }
+    .hud-face .tp-dots{ font-size:.38rem; letter-spacing:-2px; white-space:nowrap; }
     .dialogue .dlg-btns button{ min-height:42px; }
   }
 </style>
@@ -1021,7 +1007,7 @@
         弓剋法系（法師・僧侶）；重劍剋斧、槍剋重劍；重弩破甲剋槍與重劍，盜賊突襲射手、劍剋盜；高地與背擊另有加成。</p>
       </section>
 
-      <section class="panel">
+      <section class="panel panel-log">
         <h3>戰況紀錄</h3>
         <div class="log" id="log" aria-live="polite"></div>
       </section>
@@ -16503,7 +16489,7 @@ function renderBattleHud(){
      面向鏡頭放大裁成頭肩大頭像（data-anim-dlg 同對話框裁切，下半身與
      棋子底座落在框外），棕框，框內我方藍底、敵方紅底，
      選中（目前行動）金框高亮；小卡上方行動順序編號、下方金色菱形，
-     下面細行動順序線左右 L／R。 */
+     超出畫面時橫滑查看。 */
   hud.innerHTML =
     '<div class="hud-current">' +
       '<div class="hud-portrait' + (cur.team==="enemy" ? " enemy" : "") + (curHidden ? " fog" : "") + '">' +
@@ -16530,10 +16516,7 @@ function renderBattleHud(){
           : '<canvas width="72" height="72" data-anim-dlg="' + u.id + '" aria-label="' + esc(u.name) + '"></canvas>') +
         '</span>' +
         '<span class="tp-dots">' + dots + '</span></button>';
-    }).join("") + '</div>' +
-    '<div class="hud-order-line"><span class="hud-lr">◂ L</span><span class="hud-line"></span>' +
-    '<span class="hud-line-label">行動順序</span><span class="hud-line"></span>' +
-    '<span class="hud-lr">R ▸</span></div></div>';
+    }).join("") + '</div></div>';
   hud.classList.remove("hidden");
   // 敵方資訊卡：點選／鎖定的敵人
   var foe = (G.pendingTarget && G.pendingTarget.team==="enemy") ? G.pendingTarget

@@ -99,42 +99,78 @@
   .enemy-card .ec-nums b{ color:#fff; }
   .battle-hud{
     position:absolute; left:0; right:0; bottom:0; z-index:4; pointer-events:none;
-    display:flex; align-items:flex-end; gap:10px; padding:8px 10px;
-    background:linear-gradient(180deg, transparent, rgba(8,6,10,.55) 42%, rgba(8,6,10,.88));
+    display:flex; align-items:flex-end; gap:12px; padding:10px 12px 8px;
+    background:linear-gradient(180deg, transparent, rgba(8,6,10,.55) 38%, rgba(8,6,10,.9));
   }
   .hud-current{
-    display:flex; gap:9px; align-items:center; flex:none;
-    background:rgba(14,12,18,.88); border:1px solid rgba(240,217,164,.55);
-    padding:6px 12px 6px 6px; box-shadow:0 10px 28px rgba(0,0,0,.55);
+    display:flex; gap:11px; align-items:center; flex:none;
+    background:rgba(14,12,18,.9); border:1px solid rgba(240,217,164,.55);
+    padding:7px 14px 7px 7px; box-shadow:0 10px 28px rgba(0,0,0,.55);
   }
-  .hud-current canvas{ width:62px; height:62px; display:block; image-rendering:pixelated;
-    background:radial-gradient(circle at 50% 80%, #4c5238 0%, #2c2f22 70%, #1c1e16 100%);
-    border:1px solid rgba(255,255,255,.25); }
-  .hud-current .hc-name{ font-family:"Noto Serif TC",serif; font-weight:900; font-size:1rem; line-height:1.2; }
-  .hud-current .hc-sub{ color:var(--muted); font-size:.78rem; margin:1px 0 5px; }
-  .hud-current .hc-bar{ width:128px; height:9px; background:rgba(255,255,255,.16); border:1px solid rgba(0,0,0,.6); }
+  /* 底部單位列頭像框（示意圖 v5）：棕色邊框，
+     框內背景我方藍、敵方紅；頭肩大頭像塞滿整個框，不再全身加底座。 */
+  .hud-portrait,.hud-frame{
+    position:relative; flex:none; overflow:visible;
+    border:3px solid #7a4a2b;
+    background:linear-gradient(180deg,#3a6db0 0%,#2a5391 55%,#1d3f73 100%);
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.55), inset 0 -14px 22px rgba(0,0,0,.28), 0 4px 12px rgba(0,0,0,.5);
+  }
+  .hud-portrait.enemy,.hud-face.enemy .hud-frame{
+    background:linear-gradient(180deg,#b84a42 0%,#93322e 55%,#6e2222 100%);
+  }
+  .hud-portrait{ width:82px; height:82px; }
+  .hud-frame{ width:48px; height:48px; border-width:2px; }
+  .hud-portrait canvas,.hud-frame canvas{
+    position:absolute; inset:0; width:100%; height:100%; display:block; image-rendering:pixelated;
+  }
+  .hud-current .hc-name{ font-family:"Noto Serif TC",serif; font-weight:900; font-size:1.12rem; line-height:1.2; white-space:nowrap; }
+  .hud-current .hc-sub{ color:var(--muted); font-size:.82rem; margin:2px 0 6px; white-space:nowrap; }
+  .hud-current .hc-bar{ width:140px; height:10px; background:rgba(255,255,255,.16); border:1px solid rgba(0,0,0,.6); }
   .hud-current .hc-bar i{ display:block; height:100%; background:linear-gradient(90deg,#4ecb7d,#9be15d); }
   .hud-current .hc-bar.low i{ background:linear-gradient(90deg,#e05252,#f2994a); }
-  .hud-current .hc-hp{ font-size:.8rem; color:var(--muted); margin-top:3px; }
-  .hud-current .hc-hp b{ color:#fff; font-size:.92rem; }
-  .hud-order{ display:flex; flex-wrap:wrap; gap:5px; align-items:flex-end; min-width:0; }
+  .hud-current .hc-hp{ font-size:.82rem; color:var(--muted); margin-top:4px; white-space:nowrap; }
+  .hud-current .hc-hp b{ color:#fff; font-size:.95rem; }
+  .hud-order-wrap{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .hud-order{
+    display:flex; flex-wrap:nowrap; gap:7px; align-items:flex-end; min-width:0;
+    overflow-x:auto; overflow-y:hidden; padding:2px 4px 0; touch-action:pan-x; scrollbar-width:none;
+  }
+  .hud-order::-webkit-scrollbar{ display:none; }
   .hud-face{
-    pointer-events:auto; padding:2px 2px 0; min-height:0; border-radius:0;
-    background:rgba(14,12,18,.85); border:1px solid rgba(255,255,255,.35);
+    pointer-events:auto; flex:none; padding:0 1px; min-height:0; border-radius:0;
+    background:transparent; border:0; box-shadow:none;
     display:flex; flex-direction:column; align-items:center; gap:0;
   }
-  .hud-face canvas{ width:38px; height:38px; display:block; image-rendering:pixelated;
-    background:radial-gradient(circle at 50% 82%, #454b34 0%, #26291e 75%); }
-  .hud-face.enemy{ border-color:rgba(255,122,122,.65); }
-  .hud-face.active{ border-color:#f4dc9f; box-shadow:0 0 0 1px #f4dc9f, 0 0 14px rgba(244,220,159,.55); }
-  .hud-face .tp-dots{ font-size:.55rem; letter-spacing:1px; color:#ffd98a; line-height:1.5; }
+  .hud-face .hud-num{
+    position:relative; z-index:3; margin-bottom:-7px; min-width:24px; padding:1px 7px 2px;
+    font-size:.72rem; font-weight:900; line-height:1.25; color:#fff; text-align:center;
+    background:#2a5391; clip-path:polygon(18% 0,82% 0,100% 50%,82% 100%,18% 100%,0 50%);
+    text-shadow:0 1px 2px rgba(0,0,0,.6);
+  }
+  .hud-face.enemy .hud-num{ background:#93322e; }
+  .hud-face.active .hud-num{ background:linear-gradient(180deg,#ffe9a8,#e3b84e); color:#4a3205; text-shadow:none; }
+  .hud-face.active .hud-frame{
+    border-color:#f4dc9f;
+    box-shadow:0 0 0 2px #f4dc9f, 0 0 16px rgba(244,220,159,.75), inset 0 0 0 1px rgba(0,0,0,.55);
+  }
+  .hud-face .tp-dots{ font-size:.6rem; letter-spacing:2px; color:#f2c94c; line-height:1.6; text-shadow:0 1px 3px rgba(0,0,0,.8); }
+  .hud-order-line{ display:flex; align-items:center; gap:8px; color:var(--gold2); }
+  .hud-order-line .hud-line{ flex:1; height:1px; background:linear-gradient(90deg,transparent,rgba(240,217,164,.75),transparent); }
+  .hud-order-line .hud-line-label{ font-size:.68rem; font-weight:700; letter-spacing:.34em; text-indent:.34em; white-space:nowrap; }
+  .hud-order-line .hud-lr{
+    flex:none; font-size:.66rem; font-weight:900; letter-spacing:.08em; line-height:1.5;
+    padding:0 6px; border:1px solid rgba(240,217,164,.7); background:rgba(14,12,18,.85);
+  }
   /* 霧中敵人：問號霧影佔位，不露臉、不露職業 */
-  .fog-face{ width:38px; height:38px; display:flex; align-items:center; justify-content:center;
-    font-size:1.25rem; font-weight:900; color:#dfe6ea;
-    background:radial-gradient(circle at 50% 72%, rgba(205,216,224,.5) 0%, rgba(120,134,144,.55) 55%, #2c3438 100%); }
-  .hud-current .fog-hud{ width:62px; height:62px; flex:none; display:flex; align-items:center; justify-content:center;
-    font-size:1.9rem; font-weight:900; color:#e6edf1; border:1px solid rgba(255,255,255,.25);
-    background:radial-gradient(circle at 50% 72%, rgba(205,216,224,.55) 0%, rgba(120,134,144,.55) 55%, #2c3438 100%); }
+  .hud-portrait.fog,.hud-face.fog .hud-frame{
+    background:radial-gradient(circle at 50% 72%, rgba(205,216,224,.55) 0%, rgba(120,134,144,.6) 55%, #2c3438 100%);
+  }
+  .hud-portrait .fog-mark,.hud-frame .fog-mark{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-weight:900; color:#e6edf1; text-shadow:0 2px 6px rgba(0,0,0,.6);
+  }
+  .hud-portrait .fog-mark{ font-size:2.1rem; }
+  .hud-frame .fog-mark{ font-size:1.3rem; }
   .fog-portrait{ width:76px; height:76px; flex:none; border-radius:14px; display:flex; align-items:center; justify-content:center;
     font-size:2.2rem; font-weight:900; color:#e6edf1; border:1px solid rgba(255,255,255,.18);
     background:radial-gradient(circle at 50% 72%, rgba(205,216,224,.55) 0%, rgba(120,134,144,.55) 55%, #2c3438 100%); }
@@ -242,18 +278,23 @@
     .enemy-card .ec-lv,.enemy-card .ec-class{ font-size:.68rem; }
     .enemy-card .ec-hp{ font-size:.7rem; }
     .enemy-card .ec-nums{ font-size:.72rem; gap:2px 7px; }
-    .battle-hud{ gap:5px; padding:4px 5px; flex-wrap:nowrap; }
-    .hud-current{ padding:3px 7px 3px 3px; gap:5px; }
-    .hud-current canvas{ width:32px; height:32px; }
-    .hud-current .fog-hud{ width:32px; height:32px; font-size:1.05rem; }
-    .fog-face{ width:23px; height:23px; font-size:.85rem; }
-    .hud-current .hc-name{ font-size:.8rem; }
-    .hud-current .hc-bar{ width:54px; height:7px; }
-    .hud-current .hc-sub{ display:none; }
-    .hud-current .hc-hp{ font-size:.72rem; margin-top:1px; }
-    .hud-order{ flex-wrap:nowrap; overflow:hidden; gap:3px; }
-    .hud-face{ padding:1px 1px 0; }
-    .hud-face canvas{ width:23px; height:23px; }
+    .battle-hud{ gap:7px; padding:6px 6px 5px; flex-wrap:nowrap; }
+    .hud-current{ padding:4px 8px 4px 4px; gap:7px; }
+    .hud-portrait{ width:54px; height:54px; border-width:2px; }
+              .hud-portrait .fog-mark{ font-size:1.4rem; }
+    .hud-current .hc-name{ font-size:.88rem; }
+    .hud-current .hc-sub{ font-size:.7rem; margin:1px 0 4px; }
+    .hud-current .hc-bar{ width:68px; height:8px; }
+    .hud-current .hc-hp{ font-size:.72rem; margin-top:2px; }
+    .hud-current .hc-hp b{ font-size:.82rem; }
+    .hud-order{ gap:5px; padding:2px 3px 0; }
+    .hud-frame{ width:38px; height:38px; }
+    .hud-frame .fog-mark{ font-size:1.05rem; }
+    .hud-face .hud-num{ min-width:20px; padding:0 5px 1px; font-size:.64rem; margin-bottom:-6px; }
+    .hud-face .tp-dots{ font-size:.5rem; letter-spacing:1px; }
+    .hud-order-line{ gap:6px; }
+    .hud-order-line .hud-line-label{ font-size:.6rem; }
+    .hud-order-line .hud-lr{ font-size:.6rem; padding:0 4px; }
     .cmd-menu.dock-left:not(.mode-forecast) .cmd-title,
     .cmd-menu.dock-right:not(.mode-forecast) .cmd-title{ display:none; }
     .cmd-menu.dock-left:not(.mode-forecast) .cmd-item,
@@ -266,7 +307,6 @@
     .stage-name{ font-size:1.05rem; }
     .stage-sub{ font-size:.8rem; }
     .top-actions button{ min-height:34px; padding:5px 10px; font-size:.86rem; }
-    .hud-face .tp-dots{ display:none; }
     .tile-info{ display:none; }
   }
   .toast{
@@ -630,18 +670,43 @@
     border:1px solid #8a6c3e; box-shadow:0 4px 12px rgba(0,0,0,.4);
   }
   .dialogue .dlg-name.enemy{ background:linear-gradient(180deg,#6e3428,#52261d); border-color:#96503e; }
-  .dialogue .dlg-text{ font-size:1.04rem; line-height:1.75; font-weight:600; min-height:3.4em; }
-  .dialogue .dlg-btns{ display:flex; justify-content:flex-end; gap:8px; margin-top:8px; }
+  /* 左邊方形頭像框（描金邊）＋右邊文字區，名字標籤貼在頭像框上方 */
+  .dialogue .dlg-body{ display:flex; gap:16px; align-items:stretch; }
+  .dialogue .dlg-portrait{
+    --pf:96px; width:var(--pf); height:var(--pf); flex:none; position:relative; align-self:flex-start;
+    background:radial-gradient(circle at 50% 82%, #47624e 0%, #2e4a3a 62%, #22392c 100%);
+    border:3px solid #b98a2e; box-shadow:inset 0 0 0 2px #6e5216, 0 4px 12px rgba(58,44,24,.45);
+  }
+  .dialogue.enemy .dlg-portrait{ border-color:#a05a3a; box-shadow:inset 0 0 0 2px #5f3421, 0 4px 12px rgba(58,44,24,.45); }
+  .dialogue .dlg-portrait canvas,.dialogue .dlg-portrait img{
+    position:absolute; inset:0; width:100%; height:100%; display:block; image-rendering:pixelated;
+  }
+  .dialogue .off{ display:none !important; }
+  .dialogue .dlg-main{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .dialogue .dlg-text{ font-size:1.04rem; line-height:1.75; font-weight:600; min-height:3.4em; overflow-wrap:anywhere; }
+  .dialogue .dlg-btns{ display:flex; justify-content:flex-end; gap:8px; margin-top:auto; padding-top:8px; }
   .dialogue .dlg-btns button{
     min-height:38px; padding:6px 18px; border-radius:10px; font-size:.92rem;
     background:linear-gradient(180deg,#6b5433,#52401f); color:#f7ecd2; border:1px solid #8a6c3e;
   }
   .dialogue .dlg-btns button.ghost{ background:rgba(90,70,40,.14); color:#5c4726; border-color:rgba(122,92,51,.55); }
   @media (max-width:560px){
-    .dialogue{ width:96%; bottom:8px; padding:20px 14px 9px; }
+    .dialogue{ width:96%; bottom:8px; padding:20px 12px 9px; }
+    .dialogue .dlg-body{ gap:11px; }
+    .dialogue .dlg-portrait{ --pf:64px; border-width:2px; }
     .dialogue .dlg-text{ font-size:.94rem; line-height:1.55; min-height:0; }
-    .dialogue .dlg-btns{ margin-top:5px; }
+    .dialogue .dlg-btns{ padding-top:5px; }
     .dialogue .dlg-btns button{ min-height:34px; padding:4px 14px; font-size:.88rem; }
+  }
+  @media (max-width:380px){
+    .dialogue .dlg-portrait{ --pf:54px; }
+    .dialogue .dlg-body{ gap:9px; }
+    .dialogue .dlg-btns button{ padding:4px 11px; }
+  }
+  @media (max-height:500px){
+    .dialogue{ padding-top:19px; }
+    .dialogue .dlg-portrait{ --pf:66px; }
+    .dialogue .dlg-text{ min-height:0; }
   }
   @media (prefers-reduced-motion: reduce){
     .toast{ transition:none; } .bar > i{ transition:none; }
@@ -724,17 +789,9 @@
     .cmd-forecast .cf-notes{ margin-top:4px; font-size:.8rem; color:var(--muted); line-height:1.5; }
     .cmd-forecast .cf-notes b{ color:var(--gold2); }
     body.cmd-open .app{ padding-bottom:212px; }
-    /* 棋盤 HUD：頭像列可橫滑、觸控目標放大 */
-    .battle-hud{ gap:6px; padding:5px 6px; }
-    .hud-current{ padding:4px 9px 4px 4px; gap:6px; }
-    .hud-current canvas{ width:40px; height:40px; }
-    .hud-current .hc-name{ font-size:.86rem; }
-    .hud-current .hc-bar{ width:74px; }
-    .hud-order{ flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; gap:4px; padding-bottom:2px;
-      touch-action:pan-x; scrollbar-width:none; }
+    /* 棋盤 HUD：頭像列可橫滑、觸控目標放大（尺寸見 640px 區塊） */
+    .hud-order{ overflow-x:auto; overflow-y:hidden; touch-action:pan-x; scrollbar-width:none; }
     .hud-order::-webkit-scrollbar{ display:none; }
-    .hud-face{ padding:2px 2px 0; }
-    .hud-face canvas{ width:31px; height:31px; }
     .enemy-card{ width:min(164px,46%); top:6px; right:6px; }
     .detail-card{ width:min(360px,94%); max-height:92%; overflow-y:auto; }
     .detail-card .dt-close{ min-height:48px; }
@@ -865,8 +922,17 @@
     .cmd-forecast .cf-notes{ margin-top:4px; font-size:.76rem; color:var(--muted); line-height:1.5; }
     .cmd-forecast .cf-notes b{ color:var(--gold2); }
     body.cmd-open .app{ padding-bottom:12px; }
-    .hud-current canvas{ width:36px; height:36px; }
-    .hud-face canvas{ width:28px; height:28px; }
+    .battle-hud{ gap:8px; padding:6px 8px 5px; }
+    .hud-current{ padding:4px 10px 4px 4px; gap:8px; }
+    .hud-portrait{ width:48px; height:48px; border-width:2px; }
+              .hud-current .hc-name{ font-size:.9rem; }
+    .hud-current .hc-sub{ font-size:.72rem; margin:1px 0 4px; }
+    .hud-current .hc-bar{ width:76px; height:8px; }
+    .hud-current .hc-hp{ font-size:.74rem; margin-top:2px; }
+    .hud-frame{ width:34px; height:34px; }
+    .hud-face .hud-num{ min-width:20px; padding:0 5px 1px; font-size:.64rem; margin-bottom:-6px; }
+    .hud-face .tp-dots{ font-size:.5rem; letter-spacing:1px; }
+    .hud-order-line .hud-line-label{ font-size:.6rem; }
     .hud-order{ flex-wrap:nowrap; overflow-x:auto; touch-action:pan-x; scrollbar-width:none; }
     .hud-order::-webkit-scrollbar{ display:none; }
     .dialogue .dlg-btns button{ min-height:42px; }
@@ -901,10 +967,18 @@
       <div class="detail-card hidden" id="detailCard" role="dialog" aria-label="單位詳細資訊"></div>
       <div class="dialogue hidden" id="dialogue" role="dialog" aria-label="對話">
         <div class="dlg-name" id="dlgName"></div>
-        <div class="dlg-text" id="dlgText"></div>
-        <div class="dlg-btns">
-          <button type="button" class="ghost" id="dlgSkip">跳過</button>
-          <button type="button" id="dlgNext">下一句 ▾</button>
+        <div class="dlg-body">
+          <div class="dlg-portrait off" id="dlgPortrait">
+            <canvas id="dlgFace" width="96" height="96" aria-label="說話者頭像"></canvas>
+            <img id="dlgFaceImg" class="off" src="assets/dlg-jamie.png" alt="傑米">
+          </div>
+          <div class="dlg-main">
+            <div class="dlg-text" id="dlgText"></div>
+            <div class="dlg-btns">
+              <button type="button" class="ghost" id="dlgSkip">跳過</button>
+              <button type="button" id="dlgNext">下一句 ▾</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="cam-btns" aria-label="棋盤縮放">
@@ -953,7 +1027,7 @@
       </section>
     </aside>
   </div>
-  <footer class="game-credit">作者：賽喵喵 · Threads <a href="https://www.threads.com/@jojomana520" target="_blank" rel="noopener noreferrer">@jojomana520</a> · 賽喵喵之蒼輝戰記（SaiMiaoMiao: Azure Radiance Chronicle）v1.0.3 — 原創致敬作品：玩法靈感來自《三角戰略》（Triangle Strategy）</footer>
+  <footer class="game-credit">作者：賽喵喵 · Threads <a href="https://www.threads.com/@jojomana520" target="_blank" rel="noopener noreferrer">@jojomana520</a> · 賽喵喵之蒼輝戰記（SaiMiaoMiao: Azure Radiance Chronicle）v1.0.4 — 原創致敬作品：玩法靈感來自《三角戰略》（Triangle Strategy）</footer>
 </div>
 
 <!-- 升級選技能彈窗（學新技能／升級技能／替換攜帶） -->
@@ -14793,7 +14867,7 @@ var lastMiniT = 0;
 function drawMiniCanvases(t){
   if (t - lastMiniT < 33) return;   // 小頭像 30fps 足夠，省手機算力給棋盤動畫
   lastMiniT = t;
-  var list = document.querySelectorAll("canvas[data-anim-unit], canvas[data-anim-party]");
+  var list = document.querySelectorAll("canvas[data-anim-unit], canvas[data-anim-party], canvas[data-anim-dlg]");
   for (var i=0;i<list.length;i++){
     var cv = list[i], g = cv.getContext("2d");
     var dim = fitMiniCanvas(cv, g, t);
@@ -14805,6 +14879,30 @@ function drawMiniCanvases(t){
         var x = dim.w*(idx+0.5)/n;
         var pd=u.dir; u.dir=1; drawUnitSprite(g, u, x, dim.h-6, dim.h/126, t); u.dir=pd;
       });
+    } else if (cv.hasAttribute("data-anim-dlg")){
+      // 劇情對話框頭像：同一套人物圖面向鏡頭（南向）放大，頭肩填滿方形框，
+      // 下半身與棋子底座落在框外被裁掉，效果同示意圖的大頭像。
+      var did = cv.getAttribute("data-anim-dlg");
+      var du = G.units.filter(function(x){ return x.id===did; })[0] ||
+        (G.poolUnits && G.poolUnits[did]);
+      if (du && isHiddenEnemy(du)){
+        g.font = "900 " + Math.round(dim.h*.52) + "px 'Noto Sans TC', sans-serif";
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillStyle = "rgba(200,214,222,.9)";
+        g.fillText("?", dim.w/2, dim.h/2);
+      } else if (du){
+        var pd3 = du.dir; du.dir = 1;
+        var dsp = spriteFor(du), dim2 = spriteImgs[dsp.key];
+        var dsf = SPRITE_SCALE[dsp.key] || 1;
+        var bodyH = (dim2 && dim2.naturalHeight) ? dim2.naturalHeight * SPRITE_PX * dsf : 66;
+        var bodyW = (dim2 && dim2.naturalWidth) ? dim2.naturalWidth * SPRITE_PX * dsf : 40;
+        var dscale = dim.h * 1.78 / bodyH;
+        var danchor = SPRITE_ANCHOR[dsp.key] || [0.5, 1];
+        var dfx = dim.w/2 + (danchor[0] - 0.5) * bodyW * dscale;
+        var dfy = dim.h * 0.035 + bodyH * dscale + baseDims(du, dscale).below;
+        drawUnitSprite(g, du, dfx, dfy, dscale, t);
+        du.dir = pd3;
+      }
     } else {
       var id = cv.getAttribute("data-anim-unit");
       var u = G.units.filter(function(x){ return x.id===id; })[0] ||
@@ -15989,6 +16087,26 @@ function renderDialogue(){
   var benchEntry = !spk && partyEntry(line.who);
   nameEl.textContent = spk ? spk.name : (benchEntry ? benchEntry.name : line.who);
   nameEl.className = "dlg-name" + (spk && spk.team==="enemy" ? " enemy" : "");
+  $("dialogue").classList.toggle("enemy", !!(spk && spk.team==="enemy"));
+  // 左邊頭像框：用編隊／回合順序列同一套人物圖，放大裁成方形頭肩（見 drawMiniCanvases）。
+  // 待命不在場的隊員用編隊暫存單位；傑米不是出戰單位、遊戲裡沒有她的圖，用確認過的示意圖頭像。
+  var faceUnit = spk || (benchEntry && G.poolUnits && G.poolUnits[benchEntry.id]) || null;
+  if (!faceUnit && benchEntry){
+    G.poolUnits = G.poolUnits || {};
+    faceUnit = G.poolUnits[benchEntry.id] = makeUnit(benchEntry.id, benchEntry.name, benchEntry.cls, "player", 0, 0);
+  }
+  var frame = $("dlgPortrait"), faceCv = $("dlgFace"), faceImg = $("dlgFaceImg");
+  if (faceUnit){
+    frame.classList.remove("off"); faceImg.classList.add("off"); faceCv.classList.remove("off");
+    faceCv.setAttribute("data-anim-dlg", faceUnit.id);
+    faceCv.setAttribute("aria-label", nameEl.textContent);
+  } else if (line.who === "傑米"){
+    frame.classList.remove("off"); faceCv.classList.add("off"); faceImg.classList.remove("off");
+    faceCv.removeAttribute("data-anim-dlg");
+  } else {
+    frame.classList.add("off");
+    faceCv.removeAttribute("data-anim-dlg");
+  }
   $("dlgText").textContent = line.text;
   $("dlgNext").textContent = G.dialogue.idx >= G.dialogue.lines.length-1 ? "開始戰鬥 ▾" : "下一句 ▾";
   $("dialogue").classList.remove("hidden");
@@ -16014,6 +16132,8 @@ function hideDialogue(){
   G.dialogue = null;
   var el = $("dialogue");
   if (el) el.classList.add("hidden");
+  var faceCv = $("dlgFace");
+  if (faceCv) faceCv.removeAttribute("data-anim-dlg");   // 隱藏時別讓小畫布被縮成 1px
   document.body.classList.remove("dlg-open");
   if (typeof renderBattleHud === "function") renderBattleHud();
 }
@@ -16379,10 +16499,17 @@ function renderBattleHud(){
   var cur = G.active, cls = classOf(cur), curHidden = isHiddenEnemy(cur);
   var ratio = clamp(cur.hp/cur.maxhp, 0, 1);
   var order = [cur].concat(G.queue.filter(function(u){ return u.alive; }));
+  /* 底部單位列改頭像（示意圖 v5）：左邊大卡與右邊小卡都用現有人物圖
+     面向鏡頭放大裁成頭肩大頭像（data-anim-dlg 同對話框裁切，下半身與
+     棋子底座落在框外），棕框，框內我方藍底、敵方紅底，
+     選中（目前行動）金框高亮；小卡上方行動順序編號、下方金色菱形，
+     下面細行動順序線左右 L／R。 */
   hud.innerHTML =
     '<div class="hud-current">' +
-      (curHidden ? '<div class="fog-hud" aria-label="霧中敵人">?</div>'
-        : '<canvas width="96" height="96" data-anim-unit="' + cur.id + '" aria-label="' + esc(cur.name) + '"></canvas>') +
+      '<div class="hud-portrait' + (cur.team==="enemy" ? " enemy" : "") + (curHidden ? " fog" : "") + '">' +
+        (curHidden ? '<span class="fog-mark" aria-label="霧中敵人">?</span>'
+          : '<canvas width="96" height="96" data-anim-dlg="' + cur.id + '" aria-label="' + esc(cur.name) + '"></canvas>') +
+      '</div>' +
       '<div><div class="hc-name">' + esc(displayName(cur)) + '</div>' +
       '<div class="hc-sub">' + (curHidden ? '藏在霧中・敵方行動中'
         : cls.name + '・Lv' + cur.level + (cur.team==="enemy" ? '・敵方行動中' : '')) + '</div>' +
@@ -16390,17 +16517,23 @@ function renderBattleHud(){
         (curHidden ? ';background:#8fa3ad' : '') + '"></i></div>' +
       '<div class="hc-hp">' + (curHidden ? 'HP <b>？？？</b>' : 'HP <b>' + cur.hp + '</b> / ' + cur.maxhp) + '</div></div>' +
     '</div>' +
-    '<div class="hud-order">' + order.map(function(u){
+    '<div class="hud-order-wrap"><div class="hud-order">' + order.map(function(u, idx){
       var hidden = isHiddenEnemy(u), dots = "";
       for (var i=0;i<5;i++) dots += '<span class="' + (!hidden && i<u.tp ? "" : "off") + '">◆</span>';
       return '<button type="button" class="hud-face' + (u.team==="enemy" ? " enemy" : "") +
-        (G.active===u ? " active" : "") + '" data-inspect="' + u.id + '" title="' +
+        (hidden ? " fog" : "") + (G.active===u ? " active" : "") + '" data-inspect="' + u.id + '" title="' +
         (hidden ? '霧中敵人（靠近 ' + fogSight() + ' 格內現形）'
           : esc(u.name) + '（' + classOf(u).name + '・HP ' + u.hp + '/' + u.maxhp + '）') + '">' +
-        (hidden ? '<span class="fog-face">?</span>'
-          : '<canvas width="72" height="72" data-anim-unit="' + u.id + '" aria-label="' + esc(u.name) + '"></canvas>') +
+        '<span class="hud-num">' + (idx + 1) + '</span>' +
+        '<span class="hud-frame">' +
+        (hidden ? '<span class="fog-mark">?</span>'
+          : '<canvas width="72" height="72" data-anim-dlg="' + u.id + '" aria-label="' + esc(u.name) + '"></canvas>') +
+        '</span>' +
         '<span class="tp-dots">' + dots + '</span></button>';
-    }).join("") + '</div>';
+    }).join("") + '</div>' +
+    '<div class="hud-order-line"><span class="hud-lr">◂ L</span><span class="hud-line"></span>' +
+    '<span class="hud-line-label">行動順序</span><span class="hud-line"></span>' +
+    '<span class="hud-lr">R ▸</span></div></div>';
   hud.classList.remove("hidden");
   // 敵方資訊卡：點選／鎖定的敵人
   var foe = (G.pendingTarget && G.pendingTarget.team==="enemy") ? G.pendingTarget
@@ -17019,9 +17152,13 @@ function forecastHtml(){
    按鈕可重開；「看完整內容」展開舊版版號歷史（不重複列當前
    版本，當前版本只在公告上方出現一次）。關閉狀態在同一
    次遊玩內保留，回標題不重複跳出。進版號時同步改：膠囊日期／
-   版號、本版條目、版號歷史、標題與頁尾版號（目前 v1.0.3）。 */
-var GAME_VERSION = "v1.0.3";
+   版號、本版條目、版號歷史、標題與頁尾版號（目前 v1.0.4）。 */
+var GAME_VERSION = "v1.0.4";
 var updateOpen = true, updateHistoryOpen = false;
+function updateBullets104(){
+  return '<li><b>對話框加入人物頭像</b>：說話者頭像在左、名字標籤在上方、文字在右，跳過／下一句在右下角。</li>' +
+    '<li><b>底部單位列改成頭像版</b>：左邊大卡改成頭肩大頭像，右邊一排小卡也改成頭肩大頭像；頭像框棕色邊框，框內背景我方藍色、敵人紅色，選中金框高亮；小卡上方行動順序編號、下方金色菱形、下面行動順序線、左右 L 和 R 箭頭。</li>';
+}
 function updateBullets103(){
   return '<li><b>29 個技能特效升級，每招顏色形狀各不同</b>：依屬性對應——劍系雙斬重劈、弓弩箭矢、法系火球冰錐雷電、僧侶治癒聖光、盜賊匕首、重劍士地面重擊、沃爾夫黑暗爆發與暗紅軍魂；天氣特效維持原本。</li>' +
     '<li><b>米拉箭矢放大</b>：箭身看得清楚、飛行有拖尾，箭雨補上命中與濺射爆裂。</li>' +
@@ -17054,8 +17191,10 @@ function updateHtml(){
       '<span class="update-capsule">2026-12-19 · ' + GAME_VERSION + '</span>' +
       '<span class="update-title">更新說明</span>' +
     '</div>' +
-    '<ul class="update-list">' + updateBullets103() + '</ul>' +
+    '<ul class="update-list">' + updateBullets104() + '</ul>' +
     '<div id="updateHistory" class="update-history' + (updateHistoryOpen ? "" : " hidden") + '">' +
+      '<h4>v1.0.3（2026-12-19）</h4>' +
+      '<ul class="update-list">' + updateBullets103() + '</ul>' +
       '<h4>v1.0.2（2026-12-18）</h4>' +
       '<ul class="update-list">' + updateBullets102() + '</ul>' +
       '<h4>v1.0.1（2026-12-18）</h4>' +
